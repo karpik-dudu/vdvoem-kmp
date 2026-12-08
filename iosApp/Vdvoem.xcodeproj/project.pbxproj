@@ -135,7 +135,7 @@
 			outputPaths = ();
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/bash;
-			shellScript = "set -euo pipefail\nif [ \"${OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED:-}\" = \"YES\" ]; then\n  exit 0\nfi\ntarget=\"${KOTLIN_FRAMEWORK_TARGET:-iosSimulatorArm64}\"\ncase \"$target\" in\n  iosSimulatorArm64) gradle_target=IosSimulatorArm64 ;;\n  iosX64) gradle_target=IosX64 ;;\n  iosArm64) gradle_target=IosArm64 ;;\n  *) echo \"Unsupported KMP framework target: $target\" >&2; exit 1 ;;\nesac\ncd \"$SRCROOT/..\"\nbash ./gradlew \":composeApp:link${CONFIGURATION}Framework${gradle_target}\" --console=plain --max-workers=2\n";
+			shellScript = "set -euo pipefail\nif [ \"${OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED:-}\" = \"YES\" ]; then\n  exit 0\nfi\ncd \"$SRCROOT/..\"\nbash ./gradlew :composeApp:embedAndSignAppleFrameworkForXcode --console=plain --max-workers=2\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

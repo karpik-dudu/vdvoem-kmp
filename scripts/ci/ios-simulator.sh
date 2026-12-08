@@ -39,6 +39,12 @@ xcodebuild -project iosApp/Vdvoem.xcodeproj -scheme Vdvoem \
   KOTLIN_FRAMEWORK_TARGET="$framework_target" \
   build-for-testing 2>&1 | tee "$output/xcodebuild.txt"
 
+app="$derived/Build/Products/Debug-iphonesimulator/Vdvoem.app"
+if [[ ! -d "$app/compose-resources" ]]; then
+  echo 'Compose resources are missing from the built iOS app.' >&2
+  exit 1
+fi
+
 run_test() {
   local label="$1" selector="$2"
   xcodebuild -project iosApp/Vdvoem.xcodeproj -scheme Vdvoem \
@@ -53,7 +59,7 @@ run_test() {
 run_test light VdvoemUITests/AppSmokeTests/testPairKeyboardThemesLargeTextAndRelaunch
 xcrun simctl ui "$simulator" appearance dark
 run_test dark VdvoemUITests/AppSmokeTests/testCurrentSystemAppearanceAndTextSize
-xcrun simctl ui "$simulator" content_size accessibility5
+xcrun simctl ui "$simulator" content_size accessibility-extra-extra-extra-large
 run_test dark-large-text VdvoemUITests/AppSmokeTests/testCurrentSystemAppearanceAndTextSize
 xcrun simctl ui "$simulator" appearance light
 run_test light-large-text VdvoemUITests/AppSmokeTests/testCurrentSystemAppearanceAndTextSize

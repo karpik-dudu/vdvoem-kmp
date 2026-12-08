@@ -18,8 +18,8 @@
 
 ## Фактический локальный прогон 2026-12-08
 
-Рабочее дерево не имеет commit для фиксации версии; результаты относятся к текущим
-локальным изменениям. Команды запускались на Windows с JDK 21 и параметром
+Локальные результаты получены до публикации снимка исходников `942ff8c` в открытом
+репозитории `karpik-dudu/vdvoem-kmp`. Команды запускались на Windows с JDK 21 и параметром
 `-Dfile.encoding=COMPAT`, необходимым Gradle worker из-за кириллического пути.
 
 | Уровень | Результат | Свидетельство |
@@ -27,9 +27,10 @@
 | Статический common-аудит | PASS | `python scripts/kmp/verify_common.py --report build/kmp/common-report-final.json` |
 | JVM/common unit | PASS | `testDebugUnitTest`: 245 тестов, 0 пропусков и падений; `build/kmp/final-after-device-fix.log` |
 | Android APK и lint | PASS | `:app:assembleDebug :app:lintDebug`; 0 Error/Fatal, 258 Warning |
-| Android instrumentation | PASS | `:app:assembleDebugAndroidTest`; изолированный QA APK также собран |
+| Сборка Android instrumentation APK | PASS | `:app:assembleDebugAndroidTest`; это не результат выполнения тестов на эмуляторе |
 | Физический Android | PASS | Samsung SM-A226B, Android 13/API 33; smoke `OK (1 test)`, темы, large text, Samsung IME, поворот, relaunch и сохранение synthetic pair |
 | Android Emulator | BLOCKED | локальный SDK не содержит emulator; CI workflow подготовлен |
+| Открытие старой Android БД v13 в Room KMP | Не проверено | SQL-аудит цепочки 1→13 не заменяет открытие базы с независимым legacy identity hash; device smoke использовал чистый QA-профиль |
 | Backend JVM | PASS частично | 16 passed, 3 PostgreSQL сценария skipped без disposable БД; `build/kmp/server-tests-final.log` |
 | PostgreSQL integration | BLOCKED | локальная disposable БД отсутствует; production не использовался |
 | iOS compile / Simulator | BLOCKED | Windows; запуск требует macOS CI |
@@ -39,6 +40,27 @@ Device smoke запускался только с пакетом `app.vdvoem.kmp
 устройства восстановлены, пользовательский пакет `app.vdvoem` не устанавливался и
 его данные не изменялись. Артефакты: `build/kmp/device-smoke2.log` и
 `build/kmp/device/`.
+
+## GitHub Actions 2026-12-08
+
+Репозиторий открыт: [karpik-dudu/vdvoem-kmp](https://github.com/karpik-dudu/vdvoem-kmp).
+Результаты ниже относятся к `f94ee24`; локальные ограничения из таблицы выше
+описывают Windows-прогон и не подменяют результаты CI.
+
+| Уровень | Результат | Свидетельство |
+|---|---|---|
+| Backend / PostgreSQL | PASS | [run 47993250388](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47993250388): 19/19 JVM-тестов, 0 skipped/failures; 15 HTTP contract checks с временным PostgreSQL 16 |
+| Android build | PASS | [run 47993250394](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47993250394): debug/release APK, 245 JVM tests (0 skipped/failures), lint 0 errors / 259 warnings; артефакт `vdvoem-android-apks` |
+| Android emulator | FAIL | В том же run smoke не увидел Home: поверх приложения открыт системный GrantPermissionsActivity; тесту добавлена выдача POST_NOTIFICATIONS до launch, повторная проверка ожидается |
+| iOS Simulator | Ожидается | [run 47994812471](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47994812471) на `d8e1c90`; предыдущий run отменён новым push до выделения macOS runner |
+
+Исправление подготовки Android smoke опубликовано в `d8e1c90`, локальная
+`:app:compileDebugAndroidTestKotlin` — PASS. Повторный прогон эмулятора:
+[run 47994812364](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47994812364).
+
+Серверный HTTP contract не доказывает обмен между установленными Android и iOS
+клиентами. Физический iPhone и открытие старой Android БД через Room KMP остаются
+непроверенными независимо от результата CI.
 
 ## Локальные проверки без сборки
 

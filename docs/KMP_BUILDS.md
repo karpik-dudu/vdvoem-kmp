@@ -1,7 +1,9 @@
 # Сборки KMP и CI
 
 Документ фиксирует выбранные цели и границы доказательств. Локальный Android прогон
-2026-12-08 выполнен; macOS/iOS CI и удалённые workflow не запускались.
+2026-12-08 выполнен. Исходники и workflow опубликованы в открытом репозитории
+[karpik-dudu/vdvoem-kmp](https://github.com/karpik-dudu/vdvoem-kmp).
+Фактические результаты удалённых запусков фиксируются отдельно от состава workflow.
 
 ## Зафиксированный набор
 
@@ -84,6 +86,11 @@ dark and large-text states. Evidence is uploaded as xcresult/log/screenshot arti
 
 The Xcode host is UIKit-only: `AppDelegate.swift` calls the shared
 `MainViewControllerKt.MainViewController()`. No SwiftUI screens are introduced.
+
+Xcode build phase запускает `:composeApp:embedAndSignAppleFrameworkForXcode`:
+в Compose 1.9.3 эта задача также копирует ресурсы в `.app/compose-resources`.
+Одна `link…Framework…` этого не делает. CI проверяет наличие каталога до UI-тестов.
+Unsigned simulator build сохраняет `CODE_SIGNING_ALLOWED=NO`.
 
 ### iOS device archive (`.github/workflows/ios-device-archive.yml`)
 
