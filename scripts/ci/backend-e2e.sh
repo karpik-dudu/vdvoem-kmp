@@ -148,7 +148,14 @@ start_endpoint() {
   echo "$!" > "$private/tunnel.pid"
   for attempt in {1..45}; do
     process_alive server || fail 'server exited while starting the tunnel.'
-    process_alive tunnel || fail 'tunnel exited before reporting its URL.'
+    if ! process_alive tunnel; then
+      local tunnel_pid tunnel_exit=0
+      read -r tunnel_pid < "$private/tunnel.pid"
+      wait "$tunnel_pid" || tunnel_exit=$?
+      echo "Backend E2E: tunnel exit_code=$tunnel_exit."
+      python3 scripts/ci/classify-tunnel-failure.py "$private/tunnel.log"
+      fail 'tunnel exited before reporting its URL.'
+    fi
     endpoint_url="$(grep -Eo 'https://[a-z0-9]+(-[a-z0-9]+)*\.trycloudflare\.com' \
       "$private/tunnel.log" | head -n 1 || true)"
     [[ -z "$endpoint_url" ]] || break
