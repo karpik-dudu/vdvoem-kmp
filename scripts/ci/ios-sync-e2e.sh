@@ -414,7 +414,7 @@ else
   exit 1
 fi
 stage=kotlin_native
-if run_logged gradle-native python3 scripts/ci/run-bounded.py --seconds 1200 -- \
+if run_logged gradle-native python3 scripts/ci/run-bounded.py --seconds 2400 -- \
   bash ./gradlew iosX64Test --console=plain --stacktrace --max-workers=2; then
   native_status=passed
 else

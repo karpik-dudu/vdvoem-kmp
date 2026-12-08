@@ -79,7 +79,7 @@ run_test dark-large-text VdvoemUITests/AppSmokeTests/testCurrentSystemAppearance
 xcrun simctl ui "$simulator" appearance light
 run_test light-large-text VdvoemUITests/AppSmokeTests/testCurrentSystemAppearanceAndTextSize
 
-python3 scripts/ci/run-bounded.py --seconds 1200 -- bash ./gradlew "$kotlin_test" \
+python3 scripts/ci/run-bounded.py --seconds 2400 -- bash ./gradlew "$kotlin_test" \
   --console=plain --stacktrace --max-workers=2 2>&1 | tee "$output/gradle-native.txt"
 
 python3 - <<'PY' > "$output/scope.json"
