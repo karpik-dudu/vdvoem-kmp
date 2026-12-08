@@ -68,19 +68,29 @@ check_environment() {
 }
 
 wait_for_health() {
-  local url="$1" phase="$2" attempt
+  local url="$1" phase="$2" attempt http_status curl_status
   for attempt in {1..30}; do
     process_alive server || fail 'server exited before readiness.'
     if [[ "$phase" == public ]]; then
       process_alive tunnel || fail 'tunnel exited before readiness.'
     fi
     # Each request and the number of attempts are bounded; bodies stay private.
-    if curl --disable --fail --silent --proto '=http,https' --retry 0 \
-      --connect-timeout 2 --max-time 5 --output "$private/health.json" "$url/health" &&
-      python3 -c 'import json, sys; sys.exit(json.load(open(sys.argv[1]))["status"] != "ok")' \
+    curl_status=0
+    http_status="$(curl --disable --fail --silent --proto '=http,https' --retry 0 \
+      --connect-timeout 2 --max-time 5 --write-out '%{http_code}' \
+      --output "$private/health.json" "$url/health")" || curl_status=$?
+    if [[ "$curl_status" -eq 0 ]]; then
+      if python3 -c 'import json, sys; sys.exit(json.load(open(sys.argv[1]))["status"] != "ok")' \
         "$private/health.json" 2>/dev/null; then
-      echo "Backend E2E: $phase health ready."
-      return
+        echo "Backend E2E: $phase health ready."
+        return
+      fi
+    fi
+    # Only numeric transport/HTTP outcomes enter logs; bodies and curl's raw
+    # errors remain private. Distinguish DNS/TLS, edge HTTP and invalid JSON.
+    [[ "$http_status" =~ ^[0-9]{3}$ ]] || http_status=000
+    if (( attempt == 1 || attempt % 5 == 0 )); then
+      echo "Backend E2E: $phase health attempt $attempt: curl_exit=$curl_status http_status=$http_status."
     fi
     sleep 2
   done
