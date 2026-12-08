@@ -19,10 +19,8 @@ GitHub Actions. Полный Android↔iOS обмен ещё не подтвер
 | Файл | Что внутри |
 |---|---|
 | [ROADMAP.md](ROADMAP.md) | Продукт, MVP, архитектура, каталог модулей, фазы 0–6, бэклог идей |
-| [NOTES.md](NOTES.md) | Рабочие заметки: окружение, решения, история, следующие шаги |
 | [docs/PAIRING.md](docs/PAIRING.md) | Гайд тестеру: установка, создание пары, проверка синхронизации, сброс |
 | [docs/PLUGIN_SDK.md](docs/PLUGIN_SDK.md) | Контракт плагинов, общие и личные модули, как предложить свой через GitHub |
-| [AGENTS.md](AGENTS.md) | Правила для AI-агентов и конвенции разработки |
 | [docs/KMP_MIGRATION.md](docs/KMP_MIGRATION.md) | Архитектура миграции и фактические результаты |
 | [docs/KMP_BUILDS.md](docs/KMP_BUILDS.md) | GitHub Actions, артефакты и сборки iOS |
 | [docs/KMP_ACCEPTANCE.md](docs/KMP_ACCEPTANCE.md) | Проверки данных и обмена между платформами |
@@ -72,4 +70,4 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 adb shell am start -W -n app.vdvoem/.MainActivity
 ```
 
-Подробности про окружение и подводные камни — в [NOTES.md](NOTES.md).
+Подробности сборки и CI — в [docs/KMP_BUILDS.md](docs/KMP_BUILDS.md).
