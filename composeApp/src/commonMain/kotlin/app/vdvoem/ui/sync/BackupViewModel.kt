@@ -18,6 +18,7 @@ import app.vdvoem.core.domain.repository.TaskRepository
 import app.vdvoem.core.domain.repository.WishRepository
 import app.vdvoem.sync.PairBackup
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 
@@ -49,7 +50,7 @@ class BackupViewModel(
     // останутся на устройстве, но сохранятся в ручной копии.
     private val diaryReminderRepository = RoomDiaryReminderRepository(database.diaryReminderDao())
 
-    suspend fun buildExport(): String = withContext(Dispatchers.Default) {
+    suspend fun buildExport(): String = withContext(Dispatchers.IO) {
         val myDevice = deviceIdentity.deviceId()
         PairBackup.export(
             PairBackup.Snapshot(
@@ -77,7 +78,7 @@ class BackupViewModel(
         )
     }
 
-    suspend fun import(raw: String): ImportResult = withContext(Dispatchers.Default) {
+    suspend fun import(raw: String): ImportResult = withContext(Dispatchers.IO) {
         val snapshot = PairBackup.parse(raw) ?: return@withContext ImportResult(ok = false)
         if (!PairBackup.hasValidIds(snapshot)) return@withContext ImportResult(ok = false)
         val myDevice = deviceIdentity.deviceId()

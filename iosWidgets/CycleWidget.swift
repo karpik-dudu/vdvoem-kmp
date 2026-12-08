@@ -35,7 +35,7 @@ struct CycleWidgetView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(.systemBackground))
+        .vdvoemWidgetBackground()
         .widgetURL(URL(string: "vdvoem://cycle"))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)

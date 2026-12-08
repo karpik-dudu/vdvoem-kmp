@@ -26,7 +26,7 @@ struct WishWidgetView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(.systemBackground))
+        .vdvoemWidgetBackground()
         .widgetURL(URL(string: "vdvoem://wishes"))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(entry.snapshot.wishOfDayTitle ?? WidgetCopy.noWishes)

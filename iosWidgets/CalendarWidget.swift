@@ -31,7 +31,7 @@ struct CalendarWidgetView: View {
         }
         .padding()
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(.systemBackground))
+        .vdvoemWidgetBackground()
         .widgetURL(URL(string: "vdvoem://calendar"))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)
