@@ -44,19 +44,21 @@ Device smoke запускался только с пакетом `app.vdvoem.kmp
 ## GitHub Actions 2026-12-08
 
 Репозиторий открыт: [karpik-dudu/vdvoem-kmp](https://github.com/karpik-dudu/vdvoem-kmp).
-Результаты ниже относятся к `f94ee24`; локальные ограничения из таблицы выше
+Каждая строка содержит свой run/commit; локальные ограничения из таблицы выше
 описывают Windows-прогон и не подменяют результаты CI.
 
 | Уровень | Результат | Свидетельство |
 |---|---|---|
 | Backend / PostgreSQL | PASS | [run 47993250388](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47993250388): 19/19 JVM-тестов, 0 skipped/failures; 15 HTTP contract checks с временным PostgreSQL 16 |
-| Android build | PASS | [run 47993250394](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47993250394): debug/release APK, 245 JVM tests (0 skipped/failures), lint 0 errors / 259 warnings; артефакт `vdvoem-android-apks` |
-| Android emulator | FAIL | В том же run smoke не увидел Home: поверх приложения открыт системный GrantPermissionsActivity; тесту добавлена выдача POST_NOTIFICATIONS до launch, повторная проверка ожидается |
-| iOS Simulator | Ожидается | [run 47994812471](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47994812471) на `d8e1c90`; предыдущий run отменён новым push до выделения macOS runner |
+| Android build | PASS | [run 47996172079](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47996172079), `2cc31a0`: unit tests, lint, debug/release APK; артефакт `vdvoem-android-apks`. Полный отчёт `f94ee24`: 245 JVM tests, 0 skipped/failures, lint 0 errors / 259 warnings |
+| Android emulator | PASS | Тот же run `2cc31a0`: 1/1 instrumentation smoke, 0 skipped/failures. Шесть PNG в `android-emulator-smoke`: обе темы, клавиатура, крупный текст, landscape и relaunch; `relaunch.xml` содержит CI Anna / CI Victor после force-stop |
+| iOS compile / Simulator | FAIL | [run 47996172044](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47996172044), `2cc31a0`: `:core:ui:compileKotlinIosSimulatorArm64`, Android-only `DialogProperties(decorFitsSystemWindows)` в commonMain. Simulator ещё не запускался |
 
-Исправление подготовки Android smoke опубликовано в `d8e1c90`, локальная
-`:app:compileDebugAndroidTestKotlin` — PASS. Повторный прогон эмулятора:
-[run 47994812364](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47994812364).
+Android smoke выдаёт разрешение уведомлений до launch, использует фактический
+RU/EN-селектор, сохраняет APK до cold relaunch и выгружает штатный additional output.
+Для iOS настройка окна формы вынесена в expect/actual: Android сохраняет
+`decorFitsSystemWindows=false`, iOS использует общий конструктор. Android-компиляция
+исправления — PASS; повторный macOS CI ожидается.
 
 Серверный HTTP contract не доказывает обмен между установленными Android и iOS
 клиентами. Физический iPhone и открытие старой Android БД через Room KMP остаются

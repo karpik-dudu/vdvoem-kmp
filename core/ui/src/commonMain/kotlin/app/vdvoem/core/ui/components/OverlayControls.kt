@@ -61,7 +61,7 @@ fun VdvoemAlertDialog(
     titleContentColor: Color = AlertDialogDefaults.titleContentColor,
     textContentColor: Color = AlertDialogDefaults.textContentColor,
     tonalElevation: Dp = AlertDialogDefaults.TonalElevation,
-    properties: DialogProperties = DialogProperties(decorFitsSystemWindows = false)
+    properties: DialogProperties = formDialogProperties()
 ) {
     val background = overlayBackgroundColor(containerColor, tonalElevation)
     AdaptiveContainerContent(background = background) {
