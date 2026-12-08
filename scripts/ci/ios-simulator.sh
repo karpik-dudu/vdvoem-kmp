@@ -15,8 +15,8 @@ case "$(uname -m)" in
   *) echo 'Unsupported simulator CPU' >&2; exit 1 ;;
 esac
 
-bash ./gradlew ":composeApp:linkDebugFramework$kotlin_target" "$kotlin_test" \
-  --console=plain --stacktrace --max-workers=2 2>&1 | tee "$output/gradle-native.txt"
+# Xcode's embedAndSign task owns the framework link. Pre-linking outside its
+# environment made the same task run twice (18 extra minutes on the Intel runner).
 runtime="$(python3 scripts/ci/select-ios-runtime.py)"
 simulator="$(xcrun simctl create "Vdvoem-CI-${GITHUB_RUN_ID:-local}-$$" \
   com.apple.CoreSimulator.SimDeviceType.iPhone-16 "$runtime")"
@@ -78,6 +78,9 @@ xcrun simctl ui "$simulator" content_size accessibility-extra-extra-extra-large
 run_test dark-large-text VdvoemUITests/AppSmokeTests/testCurrentSystemAppearanceAndTextSize
 xcrun simctl ui "$simulator" appearance light
 run_test light-large-text VdvoemUITests/AppSmokeTests/testCurrentSystemAppearanceAndTextSize
+
+python3 scripts/ci/run-bounded.py --seconds 1200 -- bash ./gradlew "$kotlin_test" \
+  --console=plain --stacktrace --max-workers=2 2>&1 | tee "$output/gradle-native.txt"
 
 python3 - <<'PY' > "$output/scope.json"
 import json

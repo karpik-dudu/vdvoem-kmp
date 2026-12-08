@@ -287,16 +287,8 @@ export EXPECTED_ARCHITECTURE=x86_64
 if ! run_logged toolchain bash scripts/ci/check-apple-toolchain.sh; then exit 1; fi
 source scripts/ci/check-apple-toolchain.sh > "$private/toolchain.txt" 2>&1
 
-stage=kotlin_native
-echo 'Building the shared iosX64 framework and running Kotlin Native tests.'
-if run_logged gradle-native bash ./gradlew :composeApp:linkDebugFrameworkIosX64 iosX64Test \
-  --console=plain --stacktrace --max-workers=2; then
-  native_status=passed
-else
-  native_status=failed
-  exit 1
-fi
-
+# Xcode builds and links the framework once in its actual signing environment.
+# Mandatory Native tests run after the UI exchange, before a PASS can be emitted.
 stage=xcode_build
 echo 'Compiling and linking the app before any Simulator create or boot operation.'
 # Keep real simulator Keychain access: Xcode injects the application identity
@@ -419,6 +411,14 @@ if run_logged exchange python3 scripts/ci/run-bounded.py --seconds 600 -- \
   test_status=passed
 else
   test_status=failed
+  exit 1
+fi
+stage=kotlin_native
+if run_logged gradle-native python3 scripts/ci/run-bounded.py --seconds 1200 -- \
+  bash ./gradlew iosX64Test --console=plain --stacktrace --max-workers=2; then
+  native_status=passed
+else
+  native_status=failed
   exit 1
 fi
 stage=completed

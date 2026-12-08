@@ -1,5 +1,15 @@
 import XCTest
 
+// Compose 1.9 exposes editable inputs as TextView on iOS, including single-line
+// OutlinedTextField. UIKit hosts may expose TextField; accept both native roles.
+private func sharedTextInputs(in application: XCUIApplication) -> XCUIElementQuery {
+    application.descendants(matching: .any).matching(NSPredicate(
+        format: "elementType == %d OR elementType == %d",
+        XCUIElement.ElementType.textField.rawValue,
+        XCUIElement.ElementType.textView.rawValue
+    ))
+}
+
 /// Runs the actual shared Compose UI. Screenshots are evidence, not pixel-diff assertions.
 final class AppSmokeTests: XCTestCase {
     override func setUpWithError() throws {
@@ -18,7 +28,7 @@ final class AppSmokeTests: XCTestCase {
         ).firstMatch
         XCTAssertTrue(pair.waitForExistence(timeout: 20), "Pair editor must be accessible from Home")
         pair.tap()
-        let fields = application.textFields
+        let fields = sharedTextInputs(in: application)
         XCTAssertTrue(fields.firstMatch.waitForExistence(timeout: 10), "Shared pair editor is visible")
         XCTAssertGreaterThanOrEqual(fields.count, 2)
         assertFormattedResources(application)
@@ -164,7 +174,7 @@ final class SyncE2ETests: XCTestCase {
         attachExchangeScreen("sync-e2e-01-android-event-received")
 
         tap(application, "Add event")
-        let title = application.textFields.firstMatch
+        let title = sharedTextInputs(in: application).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10), "The shared calendar editor must open")
         title.tap()
         title.typeText("B-" + marker)
@@ -232,13 +242,14 @@ final class SyncE2ETests: XCTestCase {
     }
 
     private func formField(_ application: XCUIApplication, label: String, index: Int) -> XCUIElement {
-        let field = application.textFields.matching(
+        let inputs = sharedTextInputs(in: application)
+        let field = inputs.matching(
             NSPredicate(format: "label CONTAINS %@ OR placeholderValue CONTAINS %@", label, label)
         ).firstMatch
         if field.exists { return field }
-        XCTAssertTrue(application.textFields.firstMatch.waitForExistence(timeout: 10))
-        XCTAssertEqual(application.textFields.count, 4, "The unconnected form must expose all four shared inputs")
-        return application.textFields.element(boundBy: index)
+        XCTAssertTrue(inputs.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(inputs.count, 4, "The unconnected form must expose all four shared inputs")
+        return inputs.element(boundBy: index)
     }
 
     private func labeled(_ application: XCUIApplication, _ text: String, contains: Bool = false) -> XCUIElement {
