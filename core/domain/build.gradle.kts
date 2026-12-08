@@ -39,6 +39,10 @@ android {
         minSdk = 26
     }
 
+    // Keep legacy files locally without compiling duplicate commonMain types.
+    // KMP's Kotlin roots also include generated Compose sources; retain them.
+    sourceSets["main"].java.setSrcDirs(listOf("src/androidMain/java"))
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

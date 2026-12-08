@@ -9,7 +9,8 @@ param(
     [Parameter(Mandatory = $true)]
     [string]$DeviceId,
     [Parameter(Mandatory = $true)]
-    [string]$Adb
+    [string]$Adb,
+    [switch]$ResumeCreatedPair
 )
 
 $ErrorActionPreference = 'Stop'
@@ -20,6 +21,7 @@ New-Item -ItemType Directory -Force -Path $evidenceDir | Out-Null
 if ($Phase -eq 'publish' -and $BackendUrl -notmatch '^https://[a-z0-9-]+\.trycloudflare\.com$') {
     throw 'publish requires the disposable Quick Tunnel root HTTPS URL'
 }
+if ($ResumeCreatedPair -and $Phase -ne 'publish') { throw 'ResumeCreatedPair is only valid for publish' }
 
 if ($Phase -eq 'persisted') {
     # Application startup schedules a sync itself. Stop the disposable backend first,
@@ -48,6 +50,7 @@ $instrumentArgs = @('-s', $DeviceId, 'shell', 'am', 'instrument', '-w', '-r',
     '-e', 'class', 'app.vdvoem.ci.SyncE2ETest',
     '-e', 'e2ePhase', $Phase, '-e', 'e2eMarker', $Marker)
 if ($Phase -eq 'publish') { $instrumentArgs += @('-e', 'e2eUrl', $BackendUrl) }
+if ($ResumeCreatedPair) { $instrumentArgs += @('-e', 'e2eResumeCreatedPair', 'true') }
 $instrumentArgs += 'app.vdvoem.kmpqa.test/androidx.test.runner.AndroidJUnitRunner'
 $result = & $Adb @instrumentArgs
 $instrumentExit = $LASTEXITCODE

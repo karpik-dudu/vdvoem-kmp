@@ -15,6 +15,7 @@ import app.vdvoem.core.domain.repository.GiftRepository
 import app.vdvoem.core.domain.repository.TaskRepository
 import app.vdvoem.core.domain.repository.WishRepository
 import app.vdvoem.core.sync.SyncController
+import app.vdvoem.core.sync.SyncException
 import app.vdvoem.core.sync.SyncResult
 import java.io.File
 import java.net.URI
@@ -58,10 +59,21 @@ class SyncE2ETest {
                         uri.rawFragment == null && uri.path.isNullOrEmpty()) {
                         "Only a disposable Quick Tunnel root URL is allowed"
                     }
-                    check(!sync.currentSettings().isConfigured) { "Refusing to replace configured credentials" }
                     check(!report.exists()) { "This marker was already used; inspect its evidence before retrying" }
-                    sync.setServerUrl(url)
-                    assertSuccess(sync.createPair("E2E Anna", "E2E Victor"))
+                    if (arguments.getString("e2eResumeCreatedPair") == "true") {
+                        val existing = sync.currentSettings()
+                        check(existing.isConfigured && existing.baseUrl == url) {
+                            "Resume requires the existing pair on this exact disposable backend"
+                        }
+                        check(calendar.observeEvents().first().none { it.title == "A-$marker" }) {
+                            "Resume refused: this marker already has fixtures"
+                        }
+                        assertSuccess(sync.syncNow())
+                    } else {
+                        check(!sync.currentSettings().isConfigured) { "Refusing to replace configured credentials" }
+                        sync.setServerUrl(url)
+                        assertSuccess(sync.createPair("E2E Anna", "E2E Victor"))
+                    }
                     val settings = sync.currentSettings()
                     check(settings.inviteCode.isNotBlank())
                     val event = CalendarEvent(
@@ -147,7 +159,13 @@ class SyncE2ETest {
 
     private fun assertSuccess(result: SyncResult) {
         // Do not print credentials or exception payloads into public instrumentation logs.
-        assertTrue("Real SyncEngine must complete successfully (${result::class.simpleName})", result is SyncResult.Success)
+        val diagnostics = if (result is SyncResult.Error) {
+            generateSequence(result.cause) { it.cause }.take(6).joinToString(" -> ") {
+                it::class.simpleName.orEmpty() + if (it is SyncException) "(http=${it.statusCode})" else ""
+            }
+        } else ""
+        assertTrue("Real SyncEngine must complete successfully (${result::class.simpleName}; $diagnostics)",
+            result is SyncResult.Success)
     }
 
     private fun writeReport(file: File, evidence: JSONObject) {
