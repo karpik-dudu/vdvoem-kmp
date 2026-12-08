@@ -1,6 +1,8 @@
 package app.vdvoem.ci
 
+import android.Manifest
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -23,6 +25,11 @@ class AppSmokeTest {
 
     @Test
     fun homePairKeyboardThemesAndLargeText() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            instrumentation.uiAutomation.grantRuntimePermission(
+                context.packageName, Manifest.permission.POST_NOTIFICATIONS
+            )
+        }
         device.executeShellCommand("cmd uimode night no")
         launch()
         assertHome()
