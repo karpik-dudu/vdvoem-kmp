@@ -338,9 +338,12 @@ if ! run_logged simulator-bootstatus python3 scripts/ci/run-bounded.py --seconds
   exit 1
 fi
 boot_status=passed
-python3 scripts/ci/run-bounded.py --seconds 20 -- xcrun simctl ui "$simulator" appearance light
-python3 scripts/ci/run-bounded.py --seconds 20 -- xcrun simctl ui "$simulator" content_size large
-python3 scripts/ci/run-bounded.py --seconds 20 -- xcrun simctl status_bar "$simulator" override \
+stage=simulator_appearance
+run_logged simulator-appearance python3 scripts/ci/run-bounded.py --seconds 90 -- xcrun simctl ui "$simulator" appearance light
+stage=simulator_text_size
+run_logged simulator-text-size python3 scripts/ci/run-bounded.py --seconds 90 -- xcrun simctl ui "$simulator" content_size large
+stage=simulator_status_bar
+run_logged simulator-status-bar python3 scripts/ci/run-bounded.py --seconds 90 -- xcrun simctl status_bar "$simulator" override \
   --time '9:41' --batteryState charged --batteryLevel 100
 
 stage=xctestrun_configuration
