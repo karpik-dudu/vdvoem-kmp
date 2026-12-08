@@ -301,16 +301,21 @@ final class SyncE2ETests: XCTestCase {
     private func reveal(_ element: XCUIElement, in application: XCUIApplication) {
         for _ in 0..<8 {
             if element.exists && element.isHittable { return }
+            if element.exists {
+                print("SYNC_E2E_SCROLL target_y=\(element.frame.minY)")
+            }
             if application.keyboards.firstMatch.exists {
                 // An application-wide swipe can begin on the keyboard, which
                 // consumes the gesture without scrolling the Compose form.
                 // Keep the whole drag between the header and keyboard top.
+                // Use the outer gutter: dragging from the center of a TextView
+                // can be consumed by its text-selection gesture recognizer.
                 let keyboardTop = application.keyboards.firstMatch.frame.minY
                 let top = application.frame.minY + application.frame.height * 0.18
                 let bottom = min(keyboardTop, application.frame.maxY) - 24
                 XCTAssertGreaterThan(bottom, top, "A visible form area must remain above the keyboard")
                 let origin = application.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
-                let x = application.frame.width * 0.5
+                let x = application.frame.width * 0.03
                 origin.withOffset(CGVector(dx: x, dy: bottom - application.frame.minY))
                     .press(forDuration: 0.1, thenDragTo: origin.withOffset(
                         CGVector(dx: x, dy: top - application.frame.minY)))
