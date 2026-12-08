@@ -37,7 +37,7 @@ jobs:
       DB_USER: vdvoem_ci
       DB_PASSWORD: vdvoem_ci_ephemeral
       DB_POOL: '3'
-      STORAGE_DIR: ${{ runner.temp }}/vdvoem-ci-storage
+      STORAGE_DIR: ${{ github.workspace }}/build/ci/backend/storage
       ADMIN_TOKEN: ''
       VDVOEM_TEST_DATABASE: '1'
     steps:
