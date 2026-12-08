@@ -68,8 +68,10 @@ check_environment() {
 }
 
 wait_for_health() {
-  local url="$1" phase="$2" attempt http_status curl_status
-  for attempt in {1..30}; do
+  local url="$1" phase="$2" attempt http_status curl_status max_attempts=30
+  # A newly provisioned Quick Tunnel may need time to become resolvable.
+  if [[ "$phase" == public ]]; then max_attempts=60; fi
+  for ((attempt = 1; attempt <= max_attempts; attempt++)); do
     process_alive server || fail 'server exited before readiness.'
     if [[ "$phase" == public ]]; then
       process_alive tunnel || fail 'tunnel exited before readiness.'
@@ -94,7 +96,17 @@ wait_for_health() {
     fi
     sleep 2
   done
-  fail "$phase health did not become ready within 30 attempts."
+  if [[ "$phase" == public ]]; then
+    # Compare the runner resolver with DNS-over-HTTPS without changing the
+    # readiness verdict. The returned body stays private, as on normal probes.
+    curl_status=0
+    http_status="$(curl --disable --fail --silent --proto '=https' --retry 0 \
+      --doh-url https://dns.google/dns-query --connect-timeout 5 --max-time 15 \
+      --write-out '%{http_code}' --output "$private/doh-health.json" "$url/health")" || curl_status=$?
+    [[ "$http_status" =~ ^[0-9]{3}$ ]] || http_status=000
+    echo "Backend E2E: public DNS-over-HTTPS diagnostic: curl_exit=$curl_status http_status=$http_status."
+  fi
+  fail "$phase health did not become ready within $max_attempts attempts."
 }
 
 start_endpoint() {
@@ -143,6 +155,7 @@ start_endpoint() {
     sleep 2
   done
   [[ -n "$endpoint_url" ]] || fail 'Quick Tunnel URL not found within 45 attempts.'
+  echo "Backend E2E: probing assigned Quick Tunnel: $endpoint_url"
   wait_for_health "$endpoint_url" public
 
   expires_epoch=$(( $(date +%s) + BACKEND_E2E_LIFETIME_MINUTES * 60 ))
