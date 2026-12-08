@@ -53,7 +53,8 @@ force-stop содержит `CI Anna` и `CI Victor`, FATAL/ANR не обнар�
 | Backend / PostgreSQL | PASS | [run 48054376546](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48054376546), `e883f27`: ephemeral backend integration PASS |
 | Android build | PASS | [run 48054376024](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48054376024), `e883f27`: common audit, unit tests, lint, debug/release APK; build job PASS |
 | Android emulator | PASS | Тот же run `48054376024`: emulator smoke PASS, включая QA instrumentation, темы, клавиатуру, крупный текст, landscape и relaunch |
-| iOS compile / Simulator | BLOCKED | [run 48054376064](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48054376064), commit `e883f27` (после [run 48042615192](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48042615192), attempts 1–2): job отменён hosted runner до первого шага из-за capacity constraints для `macos-15` arm64; GitHub annotation: “job was not acquired by Runner of type hosted”. Это инфраструктурный блокер, native/Xcode код не исполнялся |
+| iOS Intel compile / Simulator | FAIL | [run 48063579338](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48063579338/job/147467670138), `4f42b18`: `:feature:calendar:compileKotlinIosX64`, readonly `title/body/sound` и nullable `requests` в `ReminderScheduler.ios.kt`. Setter-вызовы и `orEmpty()` внесены, аналогичный notification content исправлен в `MainViewController.kt`; повторная сборка ещё не подтверждена |
+| iOS arm64 compile / Simulator | BLOCKED | Runs `48042615192`, `48054376064`, `48060005123`, `48063579338`: hosted `macos-15` runner не выделен до checkout из-за capacity constraints; это не результат компиляции. Ручной `intel_only=true` проверяет доступный Intel runner отдельно |
 
 Android smoke выдаёт разрешение уведомлений до launch, использует фактический
 RU/EN-селектор, сохраняет APK до cold relaunch и выгружает штатный additional output.

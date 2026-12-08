@@ -39,9 +39,9 @@ private class IosReminderScheduler : ReminderScheduler {
                 minute = 0
             }
             val content = UNMutableNotificationContent().apply {
-                title = reminder.title
-                body = if (reminder.offsetDays == 0) "Сегодня" else "Через ${reminder.offsetDays} дн."
-                sound = UNNotificationSound.defaultSound
+                setTitle(reminder.title)
+                setBody(if (reminder.offsetDays == 0) "Сегодня" else "Через ${reminder.offsetDays} дн.")
+                setSound(UNNotificationSound.defaultSound)
             }
             val trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(
                 dateComponents = components,
@@ -59,7 +59,7 @@ private class IosReminderScheduler : ReminderScheduler {
     override fun cancel(eventId: String) {
         // Identifier contains the event id, so remove only this event's requests.
         center.getPendingNotificationRequestsWithCompletionHandler { requests ->
-            val ids = requests.filterIsInstance<UNNotificationRequest>().mapNotNull { request ->
+            val ids = requests.orEmpty().filterIsInstance<UNNotificationRequest>().mapNotNull { request ->
                 request.identifier.takeIf { id -> id.startsWith("event_${eventId}_") }
             }
             if (ids.isNotEmpty()) center.removePendingNotificationRequestsWithIdentifiers(ids)

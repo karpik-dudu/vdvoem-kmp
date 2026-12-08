@@ -53,9 +53,9 @@ private class IosIncomingPokeHandler : IncomingPokeHandler {
         if (latest.text.isBlank()) return
 
         val content = UNMutableNotificationContent().apply {
-            title = "Вдвоём"
-            body = latest.text
-            sound = UNNotificationSound.defaultSound
+            setTitle("Вдвоём")
+            setBody(latest.text)
+            setSound(UNNotificationSound.defaultSound)
         }
         val request = UNNotificationRequest.requestWithIdentifier(
             identifier = "poke_${latest.id}",
