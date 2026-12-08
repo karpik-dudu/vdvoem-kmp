@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="store_module_title">Возможности</string>
+    <string name="store_module_description">Что показывать в приложении</string>
+    <string name="store_hero_title">Возможности приложения</string>
+    <string name="store_hero_text">Выберите разделы для навигации. Всё уже встроено; скрытие сохраняет данные.</string>
+    <string name="store_visible_count">Показываются %1$d из %2$d</string>
+    <string name="store_order_hint">Стрелки меняют порядок видимых разделов внутри группы и во вкладках.</string>
+    <string name="store_show_all">Показать всё</string>
+    <string name="store_visibility_toggle">В навигации</string>
+    <string name="store_move_up">Переместить выше</string>
+    <string name="store_move_down">Переместить ниже</string>
+    <string name="store_scope_shared">Общие для пары</string>
+    <string name="store_scope_shared_hint">Данные общие с партнёром — синхронизируются.</string>
+    <string name="store_scope_local">Только у тебя</string>
+    <string name="store_scope_local_hint">Живут только на этом телефоне и никуда не отправляются.</string>
+    <string name="store_scope_mixed">Общие и личные данные</string>
+    <string name="store_scope_mixed_hint">Общие дела синхронизируются с партнёром, личные заметки остаются только на этом телефоне.</string>
+    <string name="store_soon_title">Скоро в приложении</string>
+    <string name="store_soon_badge">в разработке</string>
+    <string name="store_footer">Возможности появятся по мере готовности. Скрытие не удаляет данные.</string>
+
+    <string name="store_music_title">Музыка</string>
+    <string name="store_music_description">Свой сервер, стрим и скачивание треков</string>
+    <string name="store_steam_title">Steam</string>
+    <string name="store_steam_description">Guard-коды и подтверждения — личный модуль</string>
+    <string name="store_countdown_title">Отсчёты</string>
+    <string name="store_countdown_description">До встречи, отпуска и важных дат</string>
+    <string name="store_notes_title">Заметки</string>
+    <string name="store_notes_description">Личные заметки, которые хранятся только на этом телефоне</string>
+    <string name="store_tasks_title">Общие дела</string>
+    <string name="store_tasks_description">Чек-листы и планы на выходные</string>
+    <string name="store_mood_title">Настроение</string>
+    <string name="store_mood_description">Как прошёл день — в один тап</string>
+</resources>

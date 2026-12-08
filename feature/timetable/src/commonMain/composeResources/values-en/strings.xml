@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="timetable_module_title">Timetable</string>
+    <string name="timetable_module_description">Lessons by day of the week — shared with your partner</string>
+    <string name="timetable_title">Timetable</string>
+    <string name="timetable_count">%1$d</string>
+    <string name="timetable_add">Add lesson</string>
+    <string name="timetable_empty_title">Timetable is empty</string>
+    <string name="timetable_empty_message">Add the first lesson — your partner will see it on their phone.</string>
+    <string name="timetable_new">New lesson</string>
+    <string name="timetable_edit">Lesson</string>
+    <string name="timetable_subject">Subject</string>
+    <string name="timetable_day">Day of the week</string>
+    <string name="timetable_start">Start</string>
+    <string name="timetable_end">End</string>
+    <string name="timetable_room">Room</string>
+    <string name="timetable_teacher">Teacher</string>
+    <string name="timetable_save">Save</string>
+    <string name="timetable_cancel">Cancel</string>
+    <string name="timetable_delete">Delete lesson</string>
+    <string name="timetable_delete_confirm_title">Delete lesson?</string>
+    <string name="timetable_delete_confirm_message">The lesson will be removed from the shared timetable for both partners.</string>
+    <string name="timetable_error_subject">Enter a subject</string>
+    <string name="timetable_error_time">Time format 9:00</string>
+    <string name="timetable_error_order">End must be after start</string>
+    <string name="timetable_error_save">Could not save changes. Please try again.</string>
+    <string name="timetable_error_loading">The timetable is still loading. Save your changes in a moment.</string>
+    <string name="timetable_error_missing">The original lesson was deleted or is unavailable. Your changes are still in the draft.</string>
+    <string name="timetable_today">today</string>
+    <string name="timetable_day_empty">No lessons on this day</string>
+    <string name="timetable_textbook">Textbook taken by</string>
+    <string name="timetable_textbook_taken">Textbook: %1$s</string>
+
+    <string-array name="timetable_weekdays">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+
+    <string-array name="timetable_weekdays_full">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
+
+    <string-array name="timetable_months">
+        <item>January</item>
+        <item>February</item>
+        <item>March</item>
+        <item>April</item>
+        <item>May</item>
+        <item>June</item>
+        <item>July</item>
+        <item>August</item>
+        <item>September</item>
+        <item>October</item>
+        <item>November</item>
+        <item>December</item>
+    </string-array>
+</resources>

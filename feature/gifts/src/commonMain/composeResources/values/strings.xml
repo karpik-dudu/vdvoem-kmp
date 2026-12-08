@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="gifts_module_title">Подарки</string>
+    <string name="gifts_module_description">Идеи, бюджет и статус подарков</string>
+
+    <string name="gifts_hero_total">Идей на %1$s</string>
+    <string name="gifts_fab">Подарок</string>
+
+    <string name="gifts_budget_title">Бюджет на год</string>
+    <string name="gifts_budget_hint">Задайте сумму на подарки в этом году — покажем, сколько осталось.</string>
+    <string name="gifts_budget_set">Задать бюджет</string>
+    <string name="gifts_budget_edit">Изменить бюджет</string>
+    <string name="gifts_budget_spent_of">Потрачено %1$s из %2$s</string>
+    <string name="gifts_budget_remaining">Осталось %1$s</string>
+    <string name="gifts_budget_over">Перерасход %1$s</string>
+    <string name="gifts_budget_field">Сумма на год</string>
+    <string name="gifts_budget_clear">Убрать</string>
+    <string name="gifts_currency">₽</string>
+
+    <string name="gifts_section_ideas">Идеи</string>
+    <string name="gifts_section_ideas_caption">Что можно подарить. Отметьте «Куплено», когда купите.</string>
+    <string name="gifts_section_ideas_empty">Идей пока нет — добавьте первую кнопкой «+ Подарок».</string>
+    <string name="gifts_section_bought">Куплено</string>
+    <string name="gifts_section_bought_caption">Уже куплено — ждёт праздника.</string>
+    <string name="gifts_section_bought_empty">Здесь появятся подарки, которые вы отметите купленными.</string>
+    <string name="gifts_section_given">Подарено</string>
+    <string name="gifts_section_given_caption">История: что уже вручили.</string>
+    <string name="gifts_section_given_empty">Здесь появятся подарки, которые уже вручили.</string>
+
+    <string name="gifts_status_idea">Идея</string>
+    <string name="gifts_from_wish">Из желаний</string>
+    <string name="gifts_status_bought">Куплено</string>
+    <string name="gifts_status_given">Подарено</string>
+
+    <string name="gifts_action_bought">Отметить купленным</string>
+    <string name="gifts_action_given">Отметить подаренным</string>
+    <string name="gifts_action_to_bought">Вернуть в купленные</string>
+    <string name="gifts_delete">Удалить подарок</string>
+
+    <string name="gifts_empty_title">Идей пока нет</string>
+    <string name="gifts_empty_message">Добавьте первую идею подарка — с бюджетом и заметкой. К празднику будет из чего выбрать.</string>
+    <string name="gifts_empty_action">Добавить подарок</string>
+
+    <string name="gifts_search_label">Поиск</string>
+    <string name="gifts_search_hint">Название или заметка</string>
+    <string name="gifts_search_reset">Сбросить поиск</string>
+    <string name="gifts_search_empty_title">Ничего не найдено</string>
+    <string name="gifts_search_empty_message">По запросу «%1$s» подарков нет. Попробуйте другое слово.</string>
+    <string name="gifts_search_empty_action">Сбросить поиск</string>
+
+    <string name="gifts_sort">Сортировка</string>
+    <string name="gifts_sort_button">Сортировка: %1$s</string>
+    <string name="gifts_sort_selected">Выбрано сейчас</string>
+    <string name="gifts_sort_newest">Сначала новые</string>
+    <string name="gifts_sort_budget">По бюджету</string>
+    <string name="gifts_sort_alphabet">По алфавиту</string>
+
+    <string name="gifts_dialog_title">Новый подарок</string>
+    <string name="gifts_edit_title">Изменить подарок</string>
+    <string name="gifts_card_edit_hint">Изменить: %1$s</string>
+    <string name="gifts_field_title">Название</string>
+    <string name="gifts_field_note">Заметка</string>
+    <string name="gifts_field_budget">Бюджет, ₽</string>
+    <string name="gifts_field_budget_hint">Можно не указывать</string>
+    <string name="gifts_field_status">Статус подарка</string>
+    <string name="gifts_field_status_hint">Идея — ещё выбираете, куплено — уже есть, подарено — вручили.</string>
+    <string name="gifts_save">Сохранить</string>
+    <string name="gifts_cancel">Отмена</string>
+
+    <string name="gifts_delete_title">Удалить подарок?</string>
+    <string name="gifts_delete_message">«%1$s» исчезнет из списка. Вернуть его не получится.</string>
+    <string name="gifts_delete_confirm">Удалить</string>
+</resources>
