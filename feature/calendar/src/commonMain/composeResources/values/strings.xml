@@ -71,9 +71,9 @@
     <string name="calendar_reminder_channel_description">Напоминания о событиях календаря</string>
 
     <plurals name="calendar_days_left">
-        <item quantity="one">%d день</item>
-        <item quantity="few">%d дня</item>
-        <item quantity="many">%d дней</item>
-        <item quantity="other">%d дня</item>
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
     </plurals>
 </resources>

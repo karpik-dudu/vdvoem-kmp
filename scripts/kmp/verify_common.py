@@ -95,9 +95,9 @@ def check_architecture_dependencies() -> Check:
     # Core common code cannot depend on feature/module code.  Feature modules
     # may depend on core, but must not depend on another feature module.
     for path in ROOT.rglob("build.gradle.kts"):
-        if any(part in {"build", ".gradle"} for part in path.parts):
-            continue
         rel = path.relative_to(ROOT)
+        if any(part in {"build", ".gradle"} for part in rel.parts):
+            continue
         parts = rel.parts
         owner = parts[0:2] if len(parts) > 1 and parts[0] in {"core", "feature", "module"} else parts[:1]
         owner_kind = owner[0] if owner else "root"
@@ -158,6 +158,80 @@ def _resource_keys(path: Path) -> tuple[set[str], list[str]]:
         else:
             keys.add(name)
     return keys, malformed
+
+
+def check_resource_formatting() -> Check:
+    """Validate string escaping shared by Compose Resources and Android AAPT."""
+    # StringResourcesUtils.kt only replaces %(\d+)\$[ds]. The XML converter's
+    # handleSpecialCharacters resolves \uXXXX and does not treat formatted as
+    # an instruction to disable Compose's numbered argument substitution.
+    argument = re.compile(r"%(?:(\d+)\$)?[ds]")
+    quote_escape = re.compile(r"\\['\"]")
+    percent_literal = re.compile(r"%\d+\$[ds]%")
+    violations: list[dict[str, Any]] = []
+    scanned_files = 0
+    scanned_values = 0
+    publication_files_checked = 0
+    publication_root = ROOT / "build/publication/vdvoem-kmp"
+    for base in (*COMMON_ROOTS, ROOT / "module"):
+        for path in sorted(base.glob("**/src/commonMain/composeResources/values*/*.xml")):
+            scanned_files += 1
+            relative = str(path.relative_to(ROOT))
+            if publication_root.is_dir():
+                published = publication_root / path.relative_to(ROOT)
+                publication_files_checked += 1
+                if not published.is_file():
+                    violations.append(
+                        {"file": relative, "error": "missing corresponding publication resource"}
+                    )
+                elif path.read_bytes() != published.read_bytes():
+                    violations.append(
+                        {"file": relative, "error": "publication resource differs from commonMain source"}
+                    )
+            try:
+                resources = ET.parse(path).getroot()
+            except (ET.ParseError, OSError) as error:
+                violations.append({"file": relative, "error": str(error)})
+                continue
+            for element in resources:
+                if element.tag not in {"string", "plurals", "string-array"}:
+                    continue
+                values = [element] if element.tag == "string" else list(element)
+                for index, value in enumerate(values):
+                    scanned_values += 1
+                    text = "".join(value.itertext())
+                    resource = f"{element.tag}:{element.get('name', '<unnamed>')}"
+                    if value is not element:
+                        resource += f"[{value.get('quantity', str(index))}]"
+                    invalid = [
+                        match.group()
+                        for match in argument.finditer(text)
+                        if match.group(1) is None or int(match.group(1)) < 1
+                    ]
+                    problems = []
+                    if invalid:
+                        problems.append(f"use numbered %1$d/%1$s arguments instead of {invalid}")
+                    if "'" in text:
+                        problems.append("write apostrophes as \\u0027 for Compose/AAPT compatibility")
+                    if quote_escape.search(text):
+                        problems.append("Compose keeps backslash quote escapes literal; use \\u0027 for apostrophes")
+                    if percent_literal.search(text) and element.get("formatted") != "false":
+                        problems.append('set formatted="false" when a numbered substitution is followed by a literal percent sign')
+                    if "%%" in text:
+                        problems.append("Compose keeps %% literal; use a single % for a percent sign")
+                    if problems:
+                        violations.append({"file": relative, "resource": resource, "problems": problems})
+    status = "fail" if violations else "pass" if scanned_files else "blocked"
+    return Check(
+        "common_resource_formatting",
+        status,
+        {
+            "scanned_files": scanned_files,
+            "scanned_values": scanned_values,
+            "publication_files_checked": publication_files_checked,
+            "violations": violations,
+        },
+    )
 
 
 def check_resource_parity() -> Check:
@@ -362,7 +436,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--report", type=Path, help="write the JSON report to this path")
     args = parser.parse_args()
-    checks = [check_platform_imports(), check_architecture_dependencies(), check_copied_screens(), check_resource_parity(), check_database_contract()]
+    checks = [check_platform_imports(), check_architecture_dependencies(), check_copied_screens(), check_resource_parity(), check_resource_formatting(), check_database_contract()]
     report = {
         "tool": "scripts/kmp/verify_common.py",
         "root": str(ROOT),

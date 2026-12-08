@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.time.ExperimentalTime::class)
+
 package app.vdvoem.ui.dashboard
 
 import androidx.lifecycle.ViewModel
@@ -116,7 +118,7 @@ class DashboardViewModel(
         while (true) {
             val today = Dates.today()
             emit(today)
-            val now = kotlinx.datetime.Clock.System.now()
+            val now = kotlin.time.Clock.System.now()
             val nextMidnight = today.plusDays(1).atStartOfDayIn(kotlinx.datetime.TimeZone.currentSystemDefault())
             val waitMs = (nextMidnight - now).inWholeMilliseconds
             delay(waitMs.coerceAtLeast(1_000L) + 1_000L)

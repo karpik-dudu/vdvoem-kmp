@@ -35,10 +35,10 @@
     <string name="pair_ok">ОК</string>
 
     <plurals name="dashboard_days_together">
-        <item quantity="one">вместе %d день</item>
-        <item quantity="few">вместе %d дня</item>
-        <item quantity="many">вместе %d дней</item>
-        <item quantity="other">вместе %d дня</item>
+        <item quantity="one">вместе %1$d день</item>
+        <item quantity="few">вместе %1$d дня</item>
+        <item quantity="many">вместе %1$d дней</item>
+        <item quantity="other">вместе %1$d дня</item>
     </plurals>
 
     <plurals name="dashboard_days_word">
@@ -49,10 +49,10 @@
     </plurals>
 
     <plurals name="dashboard_days_short">
-        <item quantity="one">%d день</item>
-        <item quantity="few">%d дня</item>
-        <item quantity="many">%d дней</item>
-        <item quantity="other">%d дня</item>
+        <item quantity="one">%1$d день</item>
+        <item quantity="few">%1$d дня</item>
+        <item quantity="many">%1$d дней</item>
+        <item quantity="other">%1$d дня</item>
     </plurals>
 
     <string name="dashboard_wishes_card">Желания</string>
@@ -157,10 +157,10 @@
     <string name="widget_countdown_since_date">с %1$s</string>
     <string name="countdown_preview_passed">уже прошло</string>
     <plurals name="widget_days_passed">
-        <item quantity="one">%d день назад</item>
-        <item quantity="few">%d дня назад</item>
-        <item quantity="many">%d дней назад</item>
-        <item quantity="other">%d дня назад</item>
+        <item quantity="one">%1$d день назад</item>
+        <item quantity="few">%1$d дня назад</item>
+        <item quantity="many">%1$d дней назад</item>
+        <item quantity="other">%1$d дня назад</item>
     </plurals>
 
     <string name="poke_dialog_title">Сердечко</string>
@@ -181,10 +181,10 @@
     <string name="more_intro">Модули, которые не поместились в нижнюю панель. Нажмите на строку, чтобы открыть.</string>
         <string name="more_all_modules">Все разделы</string>
     <plurals name="more_modules_count">
-        <item quantity="one">%d раздел</item>
-        <item quantity="few">%d раздела</item>
-        <item quantity="many">%d разделов</item>
-        <item quantity="other">%d раздела</item>
+        <item quantity="one">%1$d раздел</item>
+        <item quantity="few">%1$d раздела</item>
+        <item quantity="many">%1$d разделов</item>
+        <item quantity="other">%1$d раздела</item>
     </plurals>
     <string name="more_empty_title">Пока нечего показать</string>
     <string name="more_empty_text">Включите модули в магазине дополнений — они появятся здесь.</string>
@@ -215,24 +215,24 @@
     <string name="dashboard_open_store">Открыть дополнения</string>
 
     <plurals name="dashboard_events_count">
-        <item quantity="one">%d событие</item>
-        <item quantity="few">%d события</item>
-        <item quantity="many">%d событий</item>
-        <item quantity="other">%d события</item>
+        <item quantity="one">%1$d событие</item>
+        <item quantity="few">%1$d события</item>
+        <item quantity="many">%1$d событий</item>
+        <item quantity="other">%1$d события</item>
     </plurals>
 
     <plurals name="dashboard_wishes_count">
-        <item quantity="one">%d желание</item>
-        <item quantity="few">%d желания</item>
-        <item quantity="many">%d желаний</item>
-        <item quantity="other">%d желания</item>
+        <item quantity="one">%1$d желание</item>
+        <item quantity="few">%1$d желания</item>
+        <item quantity="many">%1$d желаний</item>
+        <item quantity="other">%1$d желания</item>
     </plurals>
 
     <plurals name="dashboard_gifts_count">
-        <item quantity="one">%d подарок</item>
-        <item quantity="few">%d подарка</item>
-        <item quantity="many">%d подарков</item>
-        <item quantity="other">%d подарка</item>
+        <item quantity="one">%1$d подарок</item>
+        <item quantity="few">%1$d подарка</item>
+        <item quantity="many">%1$d подарков</item>
+        <item quantity="other">%1$d подарка</item>
     </plurals>
 
     <string name="dashboard_upcoming_title">Ближайшее</string>

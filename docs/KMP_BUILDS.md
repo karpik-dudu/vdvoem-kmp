@@ -18,7 +18,7 @@
 | Lifecycle / Navigation | 2.9.4 / 2.9.0 | selected common APIs; CMP 1.9.3 publishes newer compatibility metadata around them |
 | Koin | 4.0.0 (temporary) | existing API; verify Native before a separate upgrade |
 | Ktor | 2.3.12 | existing wire protocol and Darwin/OkHttp split |
-| Coroutines / datetime | 1.10.2 / 0.6.1 | common-source migration baseline |
+| Coroutines / datetime | 1.10.2 / 0.7.1 | общий граф CMP; Instant/Clock из kotlin.time |
 
 The version table is not a successful-build claim. All current core/feature modules
 declare `iosArm64`, `iosSimulatorArm64`, and `iosX64`; the iOS workflow still has to
@@ -70,12 +70,18 @@ The old `macos-14` family is retired for GitHub Actions, so it is not a stable p
 3. Missing signing secrets do not fail a fork PR: debug is built and release is
    uploaded as `*-unsigned.apk`. A complete secret set uses the existing keystore.
 4. A tag publishes a release only when signing was actually configured.
-5. Separate KVM emulator job runs real `connectedDebugAndroidTest`, exercises pair
+5. Separate KVM emulator job runs real `connectedKmpQaDebugAndroidTest -PkmpQa=true`, exercises pair
    editing, keyboard, light/dark, large text, rotation and force-stop persistence.
 
 Runner, UI Automator dependencies and instrumentation runner are present in
 `app/build.gradle.kts` and `app/src/androidTest/java/app/vdvoem/ci/AppSmokeTest.kt`;
 the local isolated physical-device smoke passed on Samsung SM-A226B.
+
+Для физического устройства QA APK собираются отдельно:
+`./gradlew :app:assembleKmpQaDebug :app:assembleKmpQaDebugAndroidTest -PkmpQa=true`.
+Пакеты — `app.vdvoem.kmpqa` и `app.vdvoem.kmpqa.test`; запуск этой проверки не
+требует установки production-пакета. Без `-PkmpQa=true` остаются обычные debug/release
+варианты. Suite включает открытие независимой legacy v13 fixture с identity и без него.
 
 ### iOS Simulator (`.github/workflows/ios.yml`)
 

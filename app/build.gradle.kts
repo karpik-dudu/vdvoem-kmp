@@ -32,6 +32,18 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    // Device smoke must never install over a user's production package or data.
+    if (providers.gradleProperty("kmpQa").orNull == "true") {
+        flavorDimensions += "environment"
+        productFlavors {
+            create("kmpQa") {
+                dimension = "environment"
+                applicationIdSuffix = ".kmpqa"
+                versionNameSuffix = "-kmpqa"
+            }
+        }
+    }
+
     signingConfigs {
         if (storeFilePath != null) {
             create("vdvoem") {

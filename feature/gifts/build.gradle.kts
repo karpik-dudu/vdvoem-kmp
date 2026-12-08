@@ -27,7 +27,7 @@ kotlin {
             implementation("org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
             implementation("org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
-            implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.6.1")
+            implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1")
             // Имя файла и ключ годового бюджета сохраняются при переносе.
             implementation("androidx.datastore:datastore-preferences-core:1.1.7")
             implementation("com.squareup.okio:okio:3.9.1")

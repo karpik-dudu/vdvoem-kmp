@@ -51,13 +51,14 @@ internal fun nextDelayMs(
 class RealtimeSync(
     private val controller: SyncController,
     private val scope: CoroutineScope = CoroutineScope(
-        SupervisorJob() + Dispatchers.IO + CoroutineName("RealtimeSync")
+        // SyncController uses suspending Ktor calls; Default is common to JVM and Native.
+        SupervisorJob() + Dispatchers.Default + CoroutineName("RealtimeSync")
     ),
     private val baseIntervalMs: Long = REALTIME_BASE_INTERVAL_MS,
     private val failureBackoffMs: Long = REALTIME_FAILURE_BACKOFF_MS
 ) {
 
-    private val lock = Any()
+    private val lock = SyncLock()
 
     /** Не даёт двум проходам идти одновременно (в т.ч. после быстрого stop/start). */
     private val gate = Mutex()
@@ -66,19 +67,19 @@ class RealtimeSync(
     private var job: Job? = null
 
     val isRunning: Boolean
-        get() = synchronized(lock) { job?.isActive == true }
+        get() = lock.withLock { job?.isActive == true }
 
     /** Идемпотентно: повторный вызов при уже работающем цикле ничего не делает. */
     fun start() {
-        synchronized(lock) {
-            if (job?.isActive == true) return
+        lock.withLock {
+            if (job?.isActive == true) return@withLock
             job = scope.launch { loop() }
         }
     }
 
     /** Идемпотентно: вызов без запущенного цикла ничего не делает. */
     fun stop() {
-        synchronized(lock) {
+        lock.withLock {
             job?.cancel()
             job = null
         }

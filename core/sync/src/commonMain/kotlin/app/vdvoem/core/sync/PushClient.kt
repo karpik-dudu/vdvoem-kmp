@@ -62,10 +62,12 @@ class PushClient(private val settings: SyncSettingsStore) {
     }
 
     private val scope = CoroutineScope(
-        SupervisorJob() + Dispatchers.IO + CoroutineName("PushClient")
+        // Ktor's Darwin and OkHttp engines suspend around asynchronous network I/O;
+        // Default is part of the common API and needs no platform-specific IO import.
+        SupervisorJob() + Dispatchers.Default + CoroutineName("PushClient")
     )
 
-    private val lock = Any()
+    private val lock = SyncLock()
 
     /** null — цикл не запущен; отменённая job не мешает новому старту. */
     private var job: Job? = null
@@ -74,13 +76,13 @@ class PushClient(private val settings: SyncSettingsStore) {
     private var onChanged: (suspend () -> Unit)? = null
 
     val isRunning: Boolean
-        get() = synchronized(lock) { job?.isActive == true }
+        get() = lock.withLock { job?.isActive == true }
 
     /** Идемпотентно: повторный вызов при уже работающем цикле ничего не делает. */
     fun start(onChanged: suspend () -> Unit) {
-        synchronized(lock) {
+        lock.withLock {
             this.onChanged = onChanged
-            if (job?.isActive == true) return
+            if (job?.isActive == true) return@withLock
             job = scope.launch { listen(onChanged) }
         }
     }
@@ -90,8 +92,8 @@ class PushClient(private val settings: SyncSettingsStore) {
      * уже мёртв, а цикл ещё об этом не узнал. Подписчик сохраняется.
      */
     fun restart() {
-        synchronized(lock) {
-            val callback = onChanged ?: return
+        lock.withLock {
+            val callback = onChanged ?: return@withLock
             job?.cancel()
             job = scope.launch { listen(callback) }
         }
@@ -99,7 +101,7 @@ class PushClient(private val settings: SyncSettingsStore) {
 
     /** Идемпотентно: вызов без запущенного цикла ничего не делает. */
     fun stop() {
-        synchronized(lock) {
+        lock.withLock {
             job?.cancel()
             job = null
         }

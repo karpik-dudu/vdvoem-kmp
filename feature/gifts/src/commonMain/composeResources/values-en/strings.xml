@@ -7,7 +7,7 @@
     <string name="gifts_fab">Gift</string>
 
     <string name="gifts_budget_title">Yearly budget</string>
-    <string name="gifts_budget_hint">Set a sum for gifts this year — we\'ll show what\'s left.</string>
+    <string name="gifts_budget_hint">Set a sum for gifts this year — we\u0027ll show what\u0027s left.</string>
     <string name="gifts_budget_set">Set budget</string>
     <string name="gifts_budget_edit">Edit budget</string>
     <string name="gifts_budget_spent_of">Spent %1$s of %2$s</string>
@@ -24,8 +24,8 @@
     <string name="gifts_section_bought_caption">Already bought — waiting for the day.</string>
     <string name="gifts_section_bought_empty">Gifts you mark as bought will show up here.</string>
     <string name="gifts_section_given">Given</string>
-    <string name="gifts_section_given_caption">History: what you\'ve already given.</string>
-    <string name="gifts_section_given_empty">Gifts you\'ve already given will show up here.</string>
+    <string name="gifts_section_given_caption">History: what you\u0027ve already given.</string>
+    <string name="gifts_section_given_empty">Gifts you\u0027ve already given will show up here.</string>
 
     <string name="gifts_status_idea">Idea</string>
     <string name="gifts_from_wish">From wishes</string>
@@ -38,7 +38,7 @@
     <string name="gifts_delete">Delete gift</string>
 
     <string name="gifts_empty_title">No ideas yet</string>
-    <string name="gifts_empty_message">Add your first gift idea — with a budget and a note. You\'ll have something to choose from when the day comes.</string>
+    <string name="gifts_empty_message">Add your first gift idea — with a budget and a note. You\u0027ll have something to choose from when the day comes.</string>
     <string name="gifts_empty_action">Add gift</string>
 
     <string name="gifts_search_label">Search</string>
@@ -68,6 +68,6 @@
     <string name="gifts_cancel">Cancel</string>
 
     <string name="gifts_delete_title">Delete this gift?</string>
-    <string name="gifts_delete_message">“%1$s” will disappear from the list. This can\'t be undone.</string>
+    <string name="gifts_delete_message">“%1$s” will disappear from the list. This can\u0027t be undone.</string>
     <string name="gifts_delete_confirm">Delete</string>
 </resources>

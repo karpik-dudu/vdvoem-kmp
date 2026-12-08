@@ -16,7 +16,7 @@
 | Ktor | 2.3.12 | 2.3.12 | Уже поддерживает OkHttp и Darwin, протокол остаётся прежним |
 | Koin | 4.0.0 | 4.0.0 | Есть общие core/Compose/ViewModel; Android-context вынесен |
 | Coroutines / Serialization | 1.8.1 / 1.7.3 | 1.10.2 / 1.7.3 | Транзитивный граф Lifecycle/CMP и агенты миграции используют Coroutines 1.10.2; JSON-контракт не меняется |
-| kotlinx-datetime | Нет | 0.6.1 | Замена java.time в общей логике с сохранением epoch millis |
+| kotlinx-datetime | Нет | 0.7.1 | Согласована с фактическим графом CMP Material 3; общая логика использует `kotlin.time.Instant/Clock` и kotlinx-datetime для календарных типов, сохраняя epoch millis |
 | Navigation CMP | Android 2.8.4 | 2.9.0 | Общий NavHost и история навигации |
 | Lifecycle CMP | Android 2.8.7 | 2.9.4 | Общие ViewModel, SavedStateHandle, жизненный цикл |
 
@@ -35,6 +35,8 @@
   — общие DAO/entities, платформенный database builder, SQLite driver и транзакции.
 - https://developer.android.com/develop/ui/compose/tooling/lint
   — минимальная версия анализатора Compose 1.9 и официальный override для старого AGP.
+- https://github.com/Kotlin/kotlinx-datetime/blob/v0.7.1/README.md#deprecation-of-instant
+  — в 0.7.x Instant/Clock предоставляются Kotlin stdlib как `kotlin.time`; календарные типы остаются в kotlinx-datetime.
 
 Локально 2026-12-08 подтверждены Android APK, unit-тесты и lint с этим сочетанием.
 На Windows с кириллицей в путях Gradle 8.9 записывает UTF-8 argfile, который Java

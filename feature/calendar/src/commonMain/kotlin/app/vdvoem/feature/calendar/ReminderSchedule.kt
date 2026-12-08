@@ -1,9 +1,11 @@
+@file:OptIn(kotlin.time.ExperimentalTime::class)
+
 package app.vdvoem.feature.calendar
 
 import app.vdvoem.core.domain.model.CalendarEvent
 import app.vdvoem.core.domain.platform.currentTimeMillis
 import app.vdvoem.core.domain.time.*
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime

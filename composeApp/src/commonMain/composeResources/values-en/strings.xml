@@ -15,7 +15,7 @@
     <string name="backup_import">Load data from file</string>
     <string name="backup_export_done">File saved</string>
     <string name="backup_import_done">Records loaded: %1$d</string>
-    <string name="backup_failed">Couldn\'t do it: the file is damaged or not suitable</string>
+    <string name="backup_failed">Couldn\u0027t do it: the file is damaged or not suitable</string>
 
     <string name="dashboard_hero_title">The two of you</string>
     <string name="dashboard_hero_text">Shared plans, wishes and gifts in one place. Start by setting up your couple.</string>
@@ -28,15 +28,15 @@
 
     <string name="pair_dialog_title">Our couple</string>
     <string name="pair_field_you">Your name</string>
-    <string name="pair_field_partner">Partner\'s name</string>
+    <string name="pair_field_partner">Partner\u0027s name</string>
     <string name="pair_since_value">Together since %1$s</string>
     <string name="pair_save">Save</string>
     <string name="pair_cancel">Cancel</string>
     <string name="pair_ok">OK</string>
 
     <plurals name="dashboard_days_together">
-        <item quantity="one">together %d day</item>
-        <item quantity="other">together %d days</item>
+        <item quantity="one">together %1$d day</item>
+        <item quantity="other">together %1$d days</item>
     </plurals>
 
     <plurals name="dashboard_days_word">
@@ -45,8 +45,8 @@
     </plurals>
 
     <plurals name="dashboard_days_short">
-        <item quantity="one">%d day</item>
-        <item quantity="other">%d days</item>
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
     </plurals>
 
     <string name="dashboard_wishes_card">Wishes</string>
@@ -89,7 +89,7 @@
     <string name="dashboard_today_task_mark_done">Mark “%1$s” as complete</string>
     <string name="dashboard_today_task_due">Due: %1$s</string>
     <string name="dashboard_today_task_overdue">Overdue: %1$s</string>
-    <string name="dashboard_today_task_error">Couldn\'t save the task. Please try again.</string>
+    <string name="dashboard_today_task_error">Couldn\u0027t save the task. Please try again.</string>
     <string name="dashboard_today_notes">Recent personal notes</string>
     <string name="dashboard_today_notes_empty">No notes yet</string>
     <string name="dashboard_today_note_untitled">Untitled</string>
@@ -100,7 +100,7 @@
     <string name="pair_birthday_a">Birthday: me</string>
     <string name="pair_birthday_a_value">My birthday: %1$s</string>
     <string name="pair_birthday_b">Birthday: partner</string>
-    <string name="pair_birthday_b_value">Partner\'s birthday: %1$s</string>
+    <string name="pair_birthday_b_value">Partner\u0027s birthday: %1$s</string>
 
     <string name="dashboard_poke_last">Last heart: %1$s</string>
     <string name="poke_history_title">Heart history</string>
@@ -149,8 +149,8 @@
     <string name="widget_countdown_since_date">since %1$s</string>
     <string name="countdown_preview_passed">already passed</string>
     <plurals name="widget_days_passed">
-        <item quantity="one">%d day ago</item>
-        <item quantity="other">%d days ago</item>
+        <item quantity="one">%1$d day ago</item>
+        <item quantity="other">%1$d days ago</item>
     </plurals>
 
     <string name="poke_dialog_title">Heart</string>
@@ -168,14 +168,14 @@
     <string name="more_pair_connection_summary">Data sharing settings</string>
     <string name="more_nav_summary">Choose sections for quick access</string>
     <string name="more_update_installed_version">Version %1$s</string>
-    <string name="more_intro">Modules that didn\'t fit in the bottom bar. Tap a row to open it.</string>
+    <string name="more_intro">Modules that didn\u0027t fit in the bottom bar. Tap a row to open it.</string>
         <string name="more_all_modules">All sections</string>
     <plurals name="more_modules_count">
-        <item quantity="one">%d section</item>
-        <item quantity="other">%d sections</item>
+        <item quantity="one">%1$d section</item>
+        <item quantity="other">%1$d sections</item>
     </plurals>
     <string name="more_empty_title">Nothing here yet</string>
-    <string name="more_empty_text">Turn on modules in the add-ons store — they\'ll show up here.</string>
+    <string name="more_empty_text">Turn on modules in the add-ons store — they\u0027ll show up here.</string>
     <string name="more_addons_title">Add-ons</string>
     <string name="more_store_title">Features</string>
     <string name="more_store_text">Everything is already built in — choose what to show in navigation</string>
@@ -188,8 +188,8 @@
     <string name="more_update_checking">Checking for updates…</string>
     <string name="more_update_available">Version %1$s is available · tap to download</string>
     <string name="more_update_downloading">Downloading update…</string>
-    <string name="more_update_error">Couldn\'t check for updates · tap to retry</string>
-    <string name="more_update_failed">Couldn\'t download the update</string>
+    <string name="more_update_error">Couldn\u0027t check for updates · tap to retry</string>
+    <string name="more_update_failed">Couldn\u0027t download the update</string>
     <string name="more_update_no_app">No app to install the APK</string>
     <string name="more_update_permission">Allow installing updates, then tap again</string>
     <string name="more_appearance_section">Appearance</string>
@@ -203,18 +203,18 @@
     <string name="dashboard_open_store">Open add-ons</string>
 
     <plurals name="dashboard_events_count">
-        <item quantity="one">%d event</item>
-        <item quantity="other">%d events</item>
+        <item quantity="one">%1$d event</item>
+        <item quantity="other">%1$d events</item>
     </plurals>
 
     <plurals name="dashboard_wishes_count">
-        <item quantity="one">%d wish</item>
-        <item quantity="other">%d wishes</item>
+        <item quantity="one">%1$d wish</item>
+        <item quantity="other">%1$d wishes</item>
     </plurals>
 
     <plurals name="dashboard_gifts_count">
-        <item quantity="one">%d gift</item>
-        <item quantity="other">%d gifts</item>
+        <item quantity="one">%1$d gift</item>
+        <item quantity="other">%1$d gifts</item>
     </plurals>
 
     <string name="dashboard_upcoming_title">Upcoming</string>
@@ -226,7 +226,7 @@
     <string name="connect_hero_text">One server, shared data on two phones. Enter the address, then create a couple or join with a code.</string>
     <string name="connect_server_label">Server address</string>
     <string name="connect_server_hint">https://…</string>
-    <string name="connect_server_text">Your server address. If it\'s local, you\'ll need a tunnel or a public IP.</string>
+    <string name="connect_server_text">Your server address. If it\u0027s local, you\u0027ll need a tunnel or a public IP.</string>
     <string name="connect_create_title">New couple</string>
     <string name="connect_create_text">Create a couple and pass the code to your partner.</string>
     <string name="connect_create">Create couple</string>
@@ -237,7 +237,7 @@
     <string name="connect_code_counter">%1$d / %2$d</string>
     <string name="connect_busy">Connecting…</string>
     <string name="connect_created_title">Couple created</string>
-    <string name="connect_created_text">Pass this code to your partner — they\'ll enter it on their sync screen.</string>
+    <string name="connect_created_text">Pass this code to your partner — they\u0027ll enter it on their sync screen.</string>
     <string name="connect_copy">Copy code</string>
     <string name="connect_copied">Code copied</string>
     <string name="connect_done">Done</string>
@@ -252,7 +252,7 @@
     <string name="connect_syncing">Syncing…</string>
     <string name="connect_sync_hint">Usually it happens on its own: notifications arrive within a second, even when the app is closed.</string>
     <string name="connect_background_title">Notifications in the background</string>
-    <string name="connect_background_text">The phone saves battery by putting apps to sleep, so notifications wait until you open Vdvoem. Allow unrestricted background work and your partner\'s changes arrive instantly. On Samsung also: Settings → Battery → Background usage limits → remove Vdvoem from the list.</string>
+    <string name="connect_background_text">The phone saves battery by putting apps to sleep, so notifications wait until you open Vdvoem. Allow unrestricted background work and your partner\u0027s changes arrive instantly. On Samsung also: Settings → Battery → Background usage limits → remove Vdvoem from the list.</string>
     <string name="connect_background_ok">Allowed. The phone no longer stops Vdvoem, so notifications arrive instantly.</string>
     <string name="connect_background_action">Allow background work</string>
     <string name="connect_leave">Leave couple</string>

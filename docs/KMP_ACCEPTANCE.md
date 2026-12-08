@@ -24,13 +24,13 @@
 
 | Уровень | Результат | Свидетельство |
 |---|---|---|
-| Статический common-аудит | PASS | `python scripts/kmp/verify_common.py --report build/kmp/common-report-final.json` |
-| JVM/common unit | PASS | `testDebugUnitTest`: 245 тестов, 0 пропусков и падений; `build/kmp/final-after-device-fix.log` |
-| Android APK и lint | PASS | `:app:assembleDebug :app:lintDebug`; 0 Error/Fatal, 258 Warning |
-| Сборка Android instrumentation APK | PASS | `:app:assembleDebugAndroidTest`; это не результат выполнения тестов на эмуляторе |
-| Физический Android | PASS | Samsung SM-A226B, Android 13/API 33; smoke `OK (1 test)`, темы, large text, Samsung IME, поворот, relaunch и сохранение synthetic pair |
+| Статический common-аудит | PASS | `build/kmp/final-audit.json` и publication audit: импорты, границы модулей, 26 resource-файлов, SQL-миграции; `publication_files_checked=26` |
+| JVM/common unit | PASS | Ранее полный `testDebugUnitTest`: 245 тестов; после Native/resource-фиксов targeted `core:sync`, `core:domain`, `feature:cycle`: 106/106, 0 пропусков и падений |
+| Android APK и lint | PASS | `:app:assembleDebug` и ранее `:app:lintDebug`; 0 Error/Fatal, warnings не блокируют сборку |
+| Сборка Android instrumentation APK | PASS | QA-варианты `:app:assembleKmpQaDebug :app:assembleKmpQaDebugAndroidTest -PkmpQa=true` |
+| Физический Android | PASS | Samsung SM-A226B, Android 13/API 33, только `app.vdvoem.kmpqa`: 3/3 теста — UI smoke, legacy Room v13 с identity и без него; темы, large text, Samsung IME, поворот, relaunch и сохранение synthetic pair |
 | Android Emulator | BLOCKED | локальный SDK не содержит emulator; CI workflow подготовлен |
-| Открытие старой Android БД v13 в Room KMP | Не проверено | SQL-аудит цепочки 1→13 не заменяет открытие базы с независимым legacy identity hash; device smoke использовал чистый QA-профиль |
+| Открытие старой Android БД v13 в Room KMP | PASS | QA instrumentation на Samsung: 2/2 сценария, независимый Room 2.6.1 v13 fixture, проверены исходный identity hash, вариант без `room_master_table`, DAO-значения и reopen |
 | Backend JVM | PASS частично | 16 passed, 3 PostgreSQL сценария skipped без disposable БД; `build/kmp/server-tests-final.log` |
 | PostgreSQL integration | BLOCKED | локальная disposable БД отсутствует; production не использовался |
 | iOS compile / Simulator | BLOCKED | Windows; запуск требует macOS CI |
@@ -38,8 +38,9 @@
 
 Device smoke запускался только с пакетом `app.vdvoem.kmpqa`; системные настройки
 устройства восстановлены, пользовательский пакет `app.vdvoem` не устанавливался и
-его данные не изменялись. Артефакты: `build/kmp/device-smoke2.log` и
-`build/kmp/device/`.
+его данные не изменялись. Последний прогон: `build/kmp/qa-physical-smoke.log`,
+`build/kmp/qa-physical-relaunch.xml`, `build/kmp/qa-physical-logcat.txt`; XML после
+force-stop содержит `CI Anna` и `CI Victor`, FATAL/ANR не обнаружены.
 
 ## GitHub Actions 2026-12-08
 
@@ -52,17 +53,21 @@ Device smoke запускался только с пакетом `app.vdvoem.kmp
 | Backend / PostgreSQL | PASS | [run 47993250388](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47993250388): 19/19 JVM-тестов, 0 skipped/failures; 15 HTTP contract checks с временным PostgreSQL 16 |
 | Android build | PASS | [run 47996172079](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47996172079), `2cc31a0`: unit tests, lint, debug/release APK; артефакт `vdvoem-android-apks`. Полный отчёт `f94ee24`: 245 JVM tests, 0 skipped/failures, lint 0 errors / 259 warnings |
 | Android emulator | PASS | Тот же run `2cc31a0`: 1/1 instrumentation smoke, 0 skipped/failures. Шесть PNG в `android-emulator-smoke`: обе темы, клавиатура, крупный текст, landscape и relaunch; `relaunch.xml` содержит CI Anna / CI Victor после force-stop |
-| iOS compile / Simulator | FAIL | [run 47996172044](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47996172044), `2cc31a0`: `:core:ui:compileKotlinIosSimulatorArm64`, Android-only `DialogProperties(decorFitsSystemWindows)` в commonMain. Simulator ещё не запускался |
+| iOS compile / Simulator | BLOCKED | [run 47997352860](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47997352860), `4b9c864`: core:ui прошёл; `feature:cycle` выявил несовпадение `toEpochDays()` Int/Long, `core:sync` — JVM-only dispatcher/lock. Исправления применены локально; новый macOS run ещё не запускался |
 
 Android smoke выдаёт разрешение уведомлений до launch, использует фактический
 RU/EN-селектор, сохраняет APK до cold relaunch и выгружает штатный additional output.
 Для iOS настройка окна формы вынесена в expect/actual: Android сохраняет
 `decorFitsSystemWindows=false`, iOS использует общий конструктор. Android-компиляция
-исправления — PASS; повторный macOS CI ожидается.
+исправления Android — PASS. Граф iOS выбирал datetime 0.7.1 через CMP Material 3; зависимости
+согласованы с ним, а общее время переведено на `kotlin.time`. В sync вынесена
+платформенная короткая блокировка для синхронных lifecycle-вызовов. Эти изменения
+ожидают повторного macOS CI. Локально QA также подтвердил legacy Room v13 на физическом
+Android в изолированном applicationId.
 
 Серверный HTTP contract не доказывает обмен между установленными Android и iOS
-клиентами. Физический iPhone и открытие старой Android БД через Room KMP остаются
-непроверенными независимо от результата CI.
+клиентами. Физический iPhone и Android↔iOS sync остаются непроверенными независимо
+от результата CI.
 
 ## Локальные проверки без сборки
 

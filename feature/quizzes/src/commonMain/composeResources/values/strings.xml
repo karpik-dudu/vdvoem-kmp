@@ -20,34 +20,34 @@
     <string name="quizzes_question_progress">Вопрос %1$d из %2$d</string>
     <string name="quizzes_question_hint">Выберите один ответ — он подсветится.</string>
 
-    <string name="quizzes_best_and_last">Лучший: %1$d%% · последний %2$s</string>
+    <string name="quizzes_best_and_last" formatted="false">Лучший: %1$d% · последний %2$s</string>
     <string name="quizzes_not_passed">Ещё не проходили</string>
-    <string name="quizzes_partner_best">Партнёр: %1$d%% · %2$s</string>
+    <string name="quizzes_partner_best" formatted="false">Партнёр: %1$d% · %2$s</string>
 
     <string name="quizzes_result_title">Ваш результат</string>
-    <string name="quizzes_result_percent">%1$d%%</string>
+    <string name="quizzes_result_percent" formatted="false">%1$d%</string>
     <string name="quizzes_result_score">%1$d из %2$d баллов</string>
     <string name="quizzes_result_explainer">Процент — доля набранных баллов из ста. Чем выше, тем больше ваших ответов совпало с «крепкими» для пары.</string>
     <string name="quizzes_result_meaning">Что это значит</string>
-    <string name="quizzes_result_best">Твой лучший результат: %1$d%%</string>
+    <string name="quizzes_result_best" formatted="false">Твой лучший результат: %1$d%</string>
     <string name="quizzes_result_record">Новый рекорд</string>
     <string name="quizzes_result_saved">Результат сохранён на этом телефоне</string>
 
     <string name="quizzes_share_chooser">Поделиться результатом</string>
-    <string name="quizzes_share_text">Мы прошли тест «%1$s» на %2$d%% в приложении «Вдвоём»</string>
+    <string name="quizzes_share_text" formatted="false">Мы прошли тест «%1$s» на %2$d% в приложении «Вдвоём»</string>
 
     <plurals name="quizzes_questions_count">
-        <item quantity="one">%d вопрос</item>
-        <item quantity="few">%d вопроса</item>
-        <item quantity="many">%d вопросов</item>
-        <item quantity="other">%d вопроса</item>
+        <item quantity="one">%1$d вопрос</item>
+        <item quantity="few">%1$d вопроса</item>
+        <item quantity="many">%1$d вопросов</item>
+        <item quantity="other">%1$d вопроса</item>
     </plurals>
 
     <plurals name="quizzes_minutes">
-        <item quantity="one">%d минута</item>
-        <item quantity="few">%d минуты</item>
-        <item quantity="many">%d минут</item>
-        <item quantity="other">%d минуты</item>
+        <item quantity="one">%1$d минута</item>
+        <item quantity="few">%1$d минуты</item>
+        <item quantity="many">%1$d минут</item>
+        <item quantity="other">%1$d минуты</item>
     </plurals>
 
     <!-- Контент тестов: заголовки, вопросы, ответы и трактовки. -->

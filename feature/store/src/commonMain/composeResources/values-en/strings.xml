@@ -18,7 +18,7 @@
     <string name="store_scope_mixed_hint">Shared tasks sync with your partner; personal notes stay on this phone.</string>
     <string name="store_soon_title">Coming soon to the app</string>
     <string name="store_soon_badge">in progress</string>
-    <string name="store_footer">Features will arrive as they\'re ready. Hiding a module doesn\'t delete its data.</string>
+    <string name="store_footer">Features will arrive as they\u0027re ready. Hiding a module doesn\u0027t delete its data.</string>
 
     <string name="store_music_title">Music</string>
     <string name="store_music_description">Your own server, streaming and track downloads</string>

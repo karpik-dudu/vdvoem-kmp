@@ -1,8 +1,10 @@
+@file:OptIn(kotlin.time.ExperimentalTime::class)
+
 package app.vdvoem.core.domain.time
 
 import app.vdvoem.core.domain.platform.currentTimeMillis
 import app.vdvoem.core.domain.platform.platformLocaleLanguage
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atStartOfDayIn

@@ -5,7 +5,7 @@
 
     <string name="calendar_hero_title">Next event</string>
     <string name="calendar_hero_next">%1$s · %2$s</string>
-    <string name="calendar_hero_empty">Empty for now — add an upcoming date and we\'ll show how many days are left</string>
+    <string name="calendar_hero_empty">Empty for now — add an upcoming date and we\u0027ll show how many days are left</string>
     <string name="calendar_add">Add event</string>
     <string name="calendar_today">Today</string>
     <string name="calendar_passed">Already passed</string>
@@ -29,7 +29,7 @@
     <string name="calendar_filter_reset">Show all</string>
 
     <string name="calendar_empty_title">Your dates will appear here</string>
-    <string name="calendar_empty_message">Add an anniversary, a date night or a trip — we\'ll show how many days are left.</string>
+    <string name="calendar_empty_message">Add an anniversary, a date night or a trip — we\u0027ll show how many days are left.</string>
 
     <string name="calendar_card_meta">%1$s · %2$s</string>
     <string name="calendar_card_meta_annual">%1$s · %2$s · every year</string>
@@ -44,7 +44,7 @@
     <string name="calendar_edit_missing_message">This event was deleted or is no longer available. Close the editor and choose another.</string>
     <string name="calendar_action_delete">Delete event</string>
     <string name="calendar_delete_title">Delete this event?</string>
-    <string name="calendar_delete_message">“%1$s” will disappear from the calendar for both of you. This can\'t be undone.</string>
+    <string name="calendar_delete_message">“%1$s” will disappear from the calendar for both of you. This can\u0027t be undone.</string>
     <string name="calendar_delete_confirm">Delete</string>
     <string name="calendar_field_title">Title</string>
     <string name="calendar_field_title_hint">For example, anniversary</string>
@@ -71,7 +71,7 @@
     <string name="calendar_reminder_channel_description">Reminders about calendar events</string>
 
     <plurals name="calendar_days_left">
-        <item quantity="one">%d day</item>
-        <item quantity="other">%d days</item>
+        <item quantity="one">%1$d day</item>
+        <item quantity="other">%1$d days</item>
     </plurals>
 </resources>

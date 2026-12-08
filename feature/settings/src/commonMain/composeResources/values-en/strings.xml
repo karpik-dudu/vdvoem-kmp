@@ -95,7 +95,7 @@
     <string name="appearance_low_contrast_warning">Text may be difficult to read on this color. Text color is not changed automatically; adjust it in the full editor if needed.</string>
     <string name="appearance_picker_wheel">Hue wheel</string>
     <string name="appearance_picker_palette">Saturation and brightness palette</string>
-    <string name="appearance_picker_state">Hue %1$d°, saturation %2$d%, brightness %3$d%</string>
+    <string name="appearance_picker_state" formatted="false">Hue %1$d°, saturation %2$d%, brightness %3$d%</string>
     <string name="appearance_picker_hue_down">Decrease hue</string>
     <string name="appearance_picker_hue_up">Increase hue</string>
     <string name="appearance_picker_saturation_down">Decrease saturation</string>
@@ -112,7 +112,7 @@
     <string name="appearance_value_dp">%1$d dp</string>
     <string name="appearance_value_sp">%1$d sp</string>
     <string name="appearance_value_sp_decimal">%1$s sp</string>
-    <string name="appearance_value_percent">%1$d%</string>
+    <string name="appearance_value_percent" formatted="false">%1$d%</string>
     <string name="appearance_elevation_card">Cards</string>
     <string name="appearance_elevation_fab">Floating button</string>
     <string name="appearance_elevation_dialog">Dialogs</string>

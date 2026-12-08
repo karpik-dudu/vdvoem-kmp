@@ -11,6 +11,7 @@ import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.io.File
 import java.util.regex.Pattern
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -46,6 +47,7 @@ class AppSmokeTest {
         ))
         val fields = device.findObjects(By.clazz("android.widget.EditText"))
         assertTrue("Expected both name fields", fields.size >= 2)
+        assertFormattedResources()
         fields[0].click()
         fields[0].setText("CI Anna")
         fields[1].click()
@@ -87,6 +89,13 @@ class AppSmokeTest {
             By.text(Pattern.compile("Главная|Home"))
         ), TIMEOUT))
         device.waitForIdle()
+        assertFormattedResources()
+    }
+
+    private fun assertFormattedResources() {
+        assertFalse("Shared resources must format counts and decode apostrophes", device.hasObject(
+            By.text(Pattern.compile(".*%(?:[0-9]+\\$)?[ds].*|.*\\\\['\"].*"))
+        ))
     }
 
     private fun screenshot(name: String) {

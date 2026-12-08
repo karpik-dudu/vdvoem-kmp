@@ -19,7 +19,7 @@ data class CycleMonth(val year: Int, val monthNumber: Int) {
     fun minusMonths(months: Int): CycleMonth = plusMonths(-months)
 
     fun lengthOfMonth(): Int =
-        plusMonths(1).atDay(1).toEpochDays() - atDay(1).toEpochDays()
+        (plusMonths(1).atDay(1).toEpochDays() - atDay(1).toEpochDays()).toInt()
 
     companion object {
         fun now(): CycleMonth = Dates.today().let { CycleMonth(it.year, it.monthNumber) }

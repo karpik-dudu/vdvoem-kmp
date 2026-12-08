@@ -186,12 +186,12 @@ backup v1, legacy-дневник, RU/EN и режимы оформления б�
 | Android APK | PASS | `build/kmp/android-final-validation.log`, `:app:assembleDebug` |
 | Android lint | PASS | 0 Error/Fatal, 258 Warning; lint 8.8.2 через официальный override |
 | Unit/common на Android JVM | PASS | 245 тестов, 0 skipped/failures; `build/kmp/android-tests-final.log` |
-| Android instrumentation APK | PASS | `:app:assembleDebugAndroidTest`; smoke запущен на физическом Samsung SM-A226B, Android 13/API 33 |
+| Android instrumentation APK | PASS | QA `:app:assembleKmpQaDebugAndroidTest -PkmpQa=true`; smoke запущен на физическом Samsung SM-A226B, Android 13/API 33 |
 | Backend JVM | PASS частично | 16 passed, 3 PostgreSQL tests skipped; `build/kmp/server-tests-final.log` |
 | PostgreSQL integration | BLOCKED | Локальная disposable БД отсутствует; workflow теперь включает `VDVOEM_TEST_DATABASE=1` |
 | Android Emulator | BLOCKED | В локальном SDK нет emulator; физический Android smoke не заменяет emulator CI |
-| iOS compile / Simulator | Ожидает CI | Windows; публикация в открытый `karpik-dudu/vdvoem-kmp` и запуск macOS CI разрешены |
-| Физический Android | PASS | Samsung SM-A226B, Android 13/API 33: smoke, темы, крупный текст, IME, поворот, relaunch и сохранение synthetic pair; production-пакет не затронут |
+| iOS compile / Simulator | BLOCKED | Windows; Native API/resource исправления готовы, новый macOS CI ещё не запускался |
+| Физический Android | PASS | Samsung SM-A226B, Android 13/API 33, `app.vdvoem.kmpqa`: 3/3 теста, темы, крупный текст, IME, поворот, relaunch, legacy Room v13 с/без identity и сохранение synthetic pair; production-пакет не затронут |
 | Физический iPhone / TestFlight | Не проверено | Нужны Apple Team/provisioning и отдельный запуск; публикация не выполнялась |
 | Android↔iOS exchange | Не проверено | Требуется временный backend и оба клиента; см. `KMP_ACCEPTANCE.md` |
 
@@ -206,6 +206,6 @@ APK не заменял установленное пользовательск�
 reload. Проверка plist/PBX и сверка native API выполнены статически; эти проверки
 не доказывают компиляцию Kotlin/Native, Xcode, работу Keychain и provisioning.
 
-Остаются обязательными macOS compile/simulator, проверка обновления существующей
-Android базы через Room и двусторонний sync на disposable backend. Миграция целиком
-остаётся незавершённой до этих проверок; успешный Android APK не закрывает iOS.
+Остаются обязательными macOS compile/simulator и двусторонний sync на disposable
+backend. Открытие существующей Android v13 базы через Room KMP подтверждено на
+физическом Samsung отдельным QA applicationId; успешный Android APK не закрывает iOS.

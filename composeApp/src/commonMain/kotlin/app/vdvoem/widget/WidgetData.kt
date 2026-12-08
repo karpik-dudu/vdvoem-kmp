@@ -59,7 +59,7 @@ fun wishOfDay(wishes: List<Wish>, today: LocalDate, myDeviceId: String = ""): Wi
         .toList()
     if (visible.isEmpty()) return null
     // Положительный остаток сохраняет выбор и для дат до начала Unix-эпохи.
-    val remainder = today.toEpochDays() % visible.size
+    val remainder = (today.toEpochDays() % visible.size).toInt()
     val index = if (remainder < 0) remainder + visible.size else remainder
     return visible[index]
 }

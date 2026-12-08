@@ -95,7 +95,7 @@
     <string name="appearance_low_contrast_warning">Текст на этом цвете может быть плохо различим. Цвет текста не меняется автоматически; при необходимости настройте его в полном редакторе.</string>
     <string name="appearance_picker_wheel">Круг оттенков</string>
     <string name="appearance_picker_palette">Палитра насыщенности и яркости</string>
-    <string name="appearance_picker_state">Оттенок %1$d°, насыщенность %2$d%, яркость %3$d%</string>
+    <string name="appearance_picker_state" formatted="false">Оттенок %1$d°, насыщенность %2$d%, яркость %3$d%</string>
     <string name="appearance_picker_hue_down">Уменьшить оттенок</string>
     <string name="appearance_picker_hue_up">Увеличить оттенок</string>
     <string name="appearance_picker_saturation_down">Уменьшить насыщенность</string>
@@ -112,7 +112,7 @@
     <string name="appearance_value_dp">%1$d dp</string>
     <string name="appearance_value_sp">%1$d sp</string>
     <string name="appearance_value_sp_decimal">%1$s sp</string>
-    <string name="appearance_value_percent">%1$d%</string>
+    <string name="appearance_value_percent" formatted="false">%1$d%</string>
     <string name="appearance_elevation_card">Карточки</string>
     <string name="appearance_elevation_fab">Плавающая кнопка</string>
     <string name="appearance_elevation_dialog">Диалоги</string>

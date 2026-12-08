@@ -1,3 +1,5 @@
+@file:OptIn(kotlin.time.ExperimentalTime::class)
+
 package app.vdvoem.feature.notes
 
 import androidx.compose.foundation.layout.Arrangement
@@ -37,7 +39,7 @@ import app.vdvoem.core.ui.theme.VdvoemTheme
 import app.vdvoem.feature.notes.data.Note
 import app.vdvoem.feature.notes.resources.*
 import app.vdvoem.feature.notes.resources.Res as R
-import kotlinx.datetime.Instant
+import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import app.vdvoem.core.domain.time.Dates

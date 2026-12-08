@@ -21,6 +21,7 @@ final class AppSmokeTests: XCTestCase {
         let fields = application.textFields
         XCTAssertTrue(fields.firstMatch.waitForExistence(timeout: 10), "Shared pair editor is visible")
         XCTAssertGreaterThanOrEqual(fields.count, 2)
+        assertFormattedResources(application)
         replaceText(in: fields.element(boundBy: 0), with: "CI Anna")
         replaceText(in: fields.element(boundBy: 1), with: "CI Victor")
         XCTAssertTrue(application.keyboards.firstMatch.waitForExistence(timeout: 10))
@@ -69,6 +70,14 @@ final class AppSmokeTests: XCTestCase {
             NSPredicate(format: "label == %@ OR label == %@", "Главная", "Home")
         ).firstMatch
         XCTAssertTrue(home.waitForExistence(timeout: 30), "The shared Compose home is visible")
+        assertFormattedResources(application)
+    }
+
+    private func assertFormattedResources(_ application: XCUIApplication) {
+        let marker = application.descendants(matching: .any).matching(
+            NSPredicate(format: "label MATCHES %@", ".*%(?:[0-9]+\\$)?[ds].*|.*\\\\['\"].*")
+        ).firstMatch
+        XCTAssertFalse(marker.exists, "Shared resources must format counts and decode apostrophes")
     }
 
     private func assertPair(_ application: XCUIApplication) {
