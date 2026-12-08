@@ -31,6 +31,7 @@
 | Физический Android | PASS | Samsung SM-A226B, Android 13/API 33, только `app.vdvoem.kmpqa`: 3/3 теста — UI smoke, legacy Room v13 с identity и без него; темы, large text, Samsung IME, поворот, relaunch и сохранение synthetic pair |
 | Android Emulator | BLOCKED | локальный SDK не содержит emulator; CI workflow подготовлен |
 | Открытие старой Android БД v13 в Room KMP | PASS | QA instrumentation на Samsung: 2/2 сценария, независимый Room 2.6.1 v13 fixture, проверены исходный identity hash, вариант без `room_master_table`, DAO-значения и reopen |
+| Полная цепочка Room 1→13 | PASS | Дополнительный `MigrationChainTest` на Samsung: 1/1, независимые DDL/seed v1 → штатная фабрика Room KMP, schema validation, данные/UUID/tombstone/defaults и нормализация дат, close/reopen. `build/kmp/migration-chain-device.txt`. Это отдельная isolated fixture, не установка старого APK поверх основной базы |
 | Backend JVM | PASS частично | 16 passed, 3 PostgreSQL сценария skipped без disposable БД; `build/kmp/server-tests-final.log` |
 | PostgreSQL integration | BLOCKED | локальная disposable БД отсутствует; production не использовался |
 | iOS compile / Simulator | BLOCKED | Windows; запуск требует macOS CI |
@@ -50,12 +51,20 @@ force-stop содержит `CI Anna` и `CI Victor`, FATAL/ANR не обнар�
 
 | Уровень | Результат | Свидетельство |
 |---|---|---|
-| Backend / PostgreSQL | PASS | [run 48054376546](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48054376546), `e883f27`: ephemeral backend integration PASS |
-| Android build | PASS | [run 48054376024](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48054376024), `e883f27`: common audit, unit tests, lint, debug/release APK; build job PASS |
-| Android emulator | PASS | Тот же run `48054376024`: emulator smoke PASS, включая QA instrumentation, темы, клавиатуру, крупный текст, landscape и relaunch |
+| Backend / PostgreSQL | PASS | [run 48117432854](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48117432854), `b0e028c`: ephemeral backend integration PASS |
+| Android build | PASS | [run 48117432655](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48117432655), `b0e028c`: common audit, 248 unit tests без ошибок/пропусков, lint, debug/release APK; XML скачаны в `build/kmp/android-evidence-b0e028c` |
+| Android emulator | PASS | Тот же run `48117432655`: XML подтверждает 3/3 instrumentation, 0 failures/errors/skipped; темы, клавиатура, крупный текст, landscape и relaunch |
+| Android после согласования Koin | PASS | `b0e028c`, publication snapshot: `:app:assembleDebug testDebugUnitTest` — BUILD SUCCESSFUL, 248 tests, 0 failures/errors/skipped. Samsung SM-A226B/API33: Room 2/2 и UI smoke 1/1 PASS после снятия keyguard, cold relaunch сохранил CI Anna / CI Victor, process logcat без FATAL/ANR. Логи `build/kmp/koin411-*`; новый emulator-прогон учитывается отдельно |
 | iOS Intel Kotlin/Native | PASS | [run 48102496634](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48102496634), `e895735`: `linkDebugFrameworkIosX64`, общий `iosX64Test` — BUILD SUCCESSFUL; XML artifact `ios-simulator-x86_64`: 105 tests, 0 failures/errors/skipped. Модули без Native-тестов имеют task SKIPPED и не добавляются в число passed |
 | iOS Intel Xcode host / Simulator UI | FAIL | Тот же run `48102496634`: Swift host и WidgetKit extension скомпилированы, Xcode linker не нашёл `LocalViewModelStoreOwner$stableprop_getter` из Lifecycle Compose. Приложение не слинковано; XCTest, проверка `.app/compose-resources`, сохранение после перезапуска и темы ещё не выполнены |
 | iOS arm64 compile / Simulator | BLOCKED | Runs `48042615192`, `48054376064`, `48060005123`, `48063579338`: hosted `macos-15` runner не выделен до checkout из-за capacity constraints; это не результат компиляции. Ручной `intel_only=true` проверяет доступный Intel runner отдельно |
+
+Для Xcode linker Koin согласован на 4.1.1 (`b0e028c`), как рекомендовано upstream
+CMP-9241. В [run 48117433199](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48117433199)
+Native Gradle завершился `BUILD SUCCESSFUL in 10m52s`, но `simctl bootstatus -b`
+завис на `Waiting on System App` до Xcode. Прогон отменён после диагностики;
+это не повторный linker FAIL и не доказательство его исправления. Следующий
+скрипт собирает host и сохраняет app до boot, ожидание загрузки ограничено600s.
 
 Android smoke выдаёт разрешение уведомлений до launch, использует фактический
 RU/EN-селектор, сохраняет APK до cold relaunch и выгружает штатный additional output.
@@ -70,6 +79,25 @@ Android в изолированном applicationId.
 Серверный HTTP contract не доказывает обмен между установленными Android и iOS
 клиентами. Физический iPhone и Android↔iOS sync остаются непроверенными независимо
 от результата CI.
+
+В `b0e028c` скачанный backend XML дополнительно подтверждает 19/19 JVM-тестов
+без ошибок и пропусков. `contract.json` перечисляет 15 проверок настоящего
+Ktor/PostgreSQL и явно указывает `android_ios_app_e2e=false`;
+артефакты сохранены в `build/kmp/backend-evidence-b0e028c`.
+
+### Подготовка проверки двух приложений (ещё не результат)
+
+Android `SyncE2ETest.exchangeWithIos` вызывается только явно, с `e2ePhase`,
+`e2eMarker` и адресом disposable Quick Tunnel; production-адрес отклоняется.
+Тест работает через штатный DI, репозитории, `SyncController`, Room и vault
+установленного `app.vdvoem.kmpqa`. Контейнер production-пакета не используется.
+Пока это проверка компиляции сценария, не PASS сетевого обмена.
+
+`scripts/ci/android-sync-e2e.ps1` запускает отдельные процессы для фаз `publish`,
+`receive`, `persisted`. Последняя фаза требует предварительно остановленный
+временный backend: Application сама планирует sync при старте, и доступный сервер
+мог бы скрыть потерю локальной базы повторным скачиванием. JSON evidence содержит
+только синтетические IDs и invite, без токена и дампа vault.
 
 ## Локальные проверки без сборки
 

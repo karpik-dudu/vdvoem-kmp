@@ -192,6 +192,8 @@ backup v1, legacy-дневник, RU/EN и режимы оформления б�
 | Android Emulator | BLOCKED | В локальном SDK нет emulator; физический Android smoke не заменяет emulator CI |
 | iOS Intel Kotlin/Native | PASS | CI run `48102496634`, `e895735`: framework слинкован, XML подтверждает 105/105 Native-тестов, без ошибок и пропусков в test cases |
 | iOS Intel Xcode / Simulator UI | FAIL | Тот же run: Swift host и виджеты скомпилированы, host linker не нашёл Lifecycle `LocalViewModelStoreOwner$stableprop_getter`; UI XCTest не запускался |
+| Повтор Intel с Koin 4.1.1 | BLOCKED | `48117433199`, `b0e028c`: Native Gradle PASS10m52s; `simctl bootstatus` завис на System App до Xcode. Отменён после диагностики. Xcode теперь собирается до boot, ожидание загрузки ограничено600s; результат linker fix ещё не подтверждён |
+| Android Room 1→13 runtime | PASS | Дополнительный `MigrationChainTest`, Samsung SM-A226B/API33:1/1, штатная Room-фабрика мигрирует независимый файл v1, проверяет schema/данные/UUID/tombstone/defaults/date normalization и reopen. Изолированный cache fixture, не замена основной БД |
 | iOS arm64 compile / Simulator | BLOCKED | Hosted `macos-15` runner не выделен до checkout в runs `48042615192`, `48054376064`, `48060005123`, `48063579338`; это инфраструктурное ограничение. Для независимой проверки Intel добавлен `intel_only=true` |
 | Физический Android | PASS | Samsung SM-A226B, Android 13/API 33, `app.vdvoem.kmpqa`: 3/3 теста, темы, крупный текст, IME, поворот, relaunch, legacy Room v13 с/без identity и сохранение synthetic pair; production-пакет не затронут |
 | Физический iPhone / TestFlight | Не проверено | Нужны Apple Team/provisioning и отдельный запуск; публикация не выполнялась |

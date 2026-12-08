@@ -16,7 +16,7 @@
 | Room / SQLite | 2.7.2 / 2.5.2 | KMP Room + one driver policy |
 | DataStore | 1.1.7 | preserves preferences format |
 | Lifecycle / Navigation | 2.9.4 / 2.9.0 | selected common APIs; CMP 1.9.3 publishes newer compatibility metadata around them |
-| Koin | 4.0.0 (temporary) | existing API; verify Native before a separate upgrade |
+| Koin | 4.1.1 | Согласован с Lifecycle 2.9.x после Native ABI-ошибки Koin 4.0.0; фактическая Xcode-проверка отмечается отдельно в KMP_ACCEPTANCE.md |
 | Ktor | 2.3.12 | existing wire protocol and Darwin/OkHttp split |
 | Coroutines / datetime | 1.10.2 / 0.7.1 | общий граф CMP; Instant/Clock из kotlin.time |
 

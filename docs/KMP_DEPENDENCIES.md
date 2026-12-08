@@ -29,6 +29,8 @@
   — Lifecycle 2.9.3 и Compose 1.8.2 в сборке Koin 4.1.1.
 - https://github.com/InsertKoinIO/koin/blob/4.0.0/projects/compose/koin-compose-viewmodel/src/commonMain/kotlin/org/koin/compose/viewmodel/ViewModel.kt
   — inline `koinViewModel` читает `LocalViewModelStoreOwner` в значении аргумента.
+- https://youtrack.jetbrains.com/issue/CMP-9241
+  — тот же Native stableprop getter с CMP 1.9.3; upstream рекомендует Koin 4.1.x.
 
 - https://www.jetbrains.com/help/kotlin-multiplatform-dev/multiplatform-compatibility-guide.html
   — Kotlin 2.2.21: Gradle 7.6.3–8.14, AGP 7.3.1–8.11.1, Xcode 26.0.
@@ -51,3 +53,7 @@ launcher читает в native encoding. Для JVM-тестов использ
 
 Наличие версии в таблице не заменяет сборку. Фактические результаты локальных и CI
 проверок фиксируются отдельно; iOS нельзя объявить проверенным на Windows.
+
+Koin 4.1.1: `b0e028c`, Android `:app:assembleDebug testDebugUnitTest` — PASS,
+248 тестов, 0 failures/errors/skipped. Intel Xcode проверяется run `48117433199`;
+результат предыдущего Native-прогона на Koin 4.0.0 не заменяет эту проверку.
