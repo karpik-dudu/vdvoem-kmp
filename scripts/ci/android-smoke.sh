@@ -16,6 +16,7 @@ trap collect EXIT
 adb logcat -c
 adb shell settings put secure show_ime_with_hard_keyboard 1
 bash ./gradlew :app:connectedDebugAndroidTest --console=plain --stacktrace --max-workers=2 \
+  -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
   -Pandroid.testInstrumentationRunnerArguments.class=app.vdvoem.ci.AppSmokeTest
 
 # A separate process launch verifies the pair written by the UI test survived process death.

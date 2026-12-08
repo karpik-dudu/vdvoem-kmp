@@ -36,7 +36,7 @@ class AppSmokeTest {
         screenshot("01-home-light")
 
         val pairButton = device.wait(
-            Until.findObject(By.desc(Pattern.compile("Пара: изменить|Pair: edit"))),
+            Until.findObject(By.desc(Pattern.compile("Пара: изменить|Couple: edit"))),
             TIMEOUT
         )
         assertNotNull("The pair editor must be accessible from Home", pairButton)
@@ -90,7 +90,9 @@ class AppSmokeTest {
     }
 
     private fun screenshot(name: String) {
-        val directory = File(context.getExternalFilesDir(null), "ci").apply { mkdirs() }
+        val output = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
+        val directory = (output?.let(::File) ?: File(context.getExternalFilesDir(null), "ci"))
+            .apply { mkdirs() }
         assertTrue("Screenshot $name", device.takeScreenshot(File(directory, "$name.png")))
     }
 

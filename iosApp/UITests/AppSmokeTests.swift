@@ -14,7 +14,7 @@ final class AppSmokeTests: XCTestCase {
         attachScreen("01-home-light")
 
         let pair = application.descendants(matching: .any).matching(
-            NSPredicate(format: "label == %@ OR label == %@", "Пара: изменить", "Pair: edit")
+            NSPredicate(format: "label == %@ OR label == %@", "Пара: изменить", "Couple: edit")
         ).firstMatch
         XCTAssertTrue(pair.waitForExistence(timeout: 20), "Pair editor must be accessible from Home")
         pair.tap()
