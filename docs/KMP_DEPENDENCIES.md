@@ -14,7 +14,7 @@
 | SQLite bundled | Нет | 2.5.2 | Один SQLite driver для Android/iOS, без смены схемы |
 | DataStore preferences | 1.1.1 | 1.1.7 | Исправления KMP при сохранении формата preferences_pb |
 | Ktor | 2.3.12 | 2.3.12 | Уже поддерживает OkHttp и Darwin, протокол остаётся прежним |
-| Koin | 4.0.0 | 4.0.0 | Есть общие core/Compose/ViewModel; Android-context вынесен |
+| Koin | 4.0.0 | 4.1.1 | Согласование inline Compose ViewModel API с Lifecycle 2.9.x: 4.0.0 оставляет ссылку на отсутствующий Native stableprop getter; 4.1.1 собран с Lifecycle 2.9.3. Android и общий Koin согласованы, результат Xcode проверяется отдельно |
 | Coroutines / Serialization | 1.8.1 / 1.7.3 | 1.10.2 / 1.7.3 | Транзитивный граф Lifecycle/CMP и агенты миграции используют Coroutines 1.10.2; JSON-контракт не меняется |
 | kotlinx-datetime | Нет | 0.7.1 | Согласована с фактическим графом CMP Material 3; общая логика использует `kotlin.time.Instant/Clock` и kotlinx-datetime для календарных типов, сохраняя epoch millis |
 | Navigation CMP | Android 2.8.4 | 2.9.0 | Общий NavHost и история навигации |
@@ -24,6 +24,11 @@
 отличаться от прежней Android 1.3.1; сохраняются роли, токены, компоненты и настройки.
 
 Официальные основания:
+
+- https://github.com/InsertKoinIO/koin/blob/4.1.1/projects/gradle/libs.versions.toml
+  — Lifecycle 2.9.3 и Compose 1.8.2 в сборке Koin 4.1.1.
+- https://github.com/InsertKoinIO/koin/blob/4.0.0/projects/compose/koin-compose-viewmodel/src/commonMain/kotlin/org/koin/compose/viewmodel/ViewModel.kt
+  — inline `koinViewModel` читает `LocalViewModelStoreOwner` в значении аргумента.
 
 - https://www.jetbrains.com/help/kotlin-multiplatform-dev/multiplatform-compatibility-guide.html
   — Kotlin 2.2.21: Gradle 7.6.3–8.14, AGP 7.3.1–8.11.1, Xcode 26.0.

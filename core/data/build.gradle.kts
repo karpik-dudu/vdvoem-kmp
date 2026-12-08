@@ -21,7 +21,7 @@ kotlin {
             api("androidx.datastore:datastore-preferences-core:1.1.7")
             api("androidx.room:room-runtime:2.7.2")
             implementation("androidx.sqlite:sqlite-bundled:2.5.2")
-            implementation("io.insert-koin:koin-core:4.0.0")
+            implementation("io.insert-koin:koin-core:4.1.1")
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.8.1")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
             implementation("com.squareup.okio:okio:3.9.0")

@@ -21,7 +21,7 @@ kotlin {
             implementation(project(":core:domain"))
             implementation(compose.components.resources)
             implementation(compose.components.uiToolingPreview)
-            implementation("io.insert-koin:koin-core:4.0.0")
+            implementation("io.insert-koin:koin-core:4.1.1")
         }
         commonTest.dependencies { implementation(kotlin("test")) }
     }

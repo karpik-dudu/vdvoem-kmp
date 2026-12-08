@@ -25,13 +25,13 @@ kotlin {
             implementation("io.ktor:ktor-client-websockets:2.3.12")
             implementation("io.ktor:ktor-client-content-negotiation:2.3.12")
             implementation("io.ktor:ktor-serialization-kotlinx-json:2.3.12")
-            implementation("io.insert-koin:koin-core:4.0.0")
+            implementation("io.insert-koin:koin-core:4.1.1")
         }
         androidMain.dependencies {
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
             implementation("io.ktor:ktor-client-okhttp:2.3.12")
             implementation("androidx.work:work-runtime-ktx:2.9.1")
-            implementation("io.insert-koin:koin-android:4.0.0")
+            implementation("io.insert-koin:koin-android:4.1.1")
             implementation("androidx.security:security-crypto:1.1.0-alpha06")
         }
         iosMain.dependencies {

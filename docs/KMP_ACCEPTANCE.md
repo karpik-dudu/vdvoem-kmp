@@ -53,7 +53,8 @@ force-stop содержит `CI Anna` и `CI Victor`, FATAL/ANR не обнар�
 | Backend / PostgreSQL | PASS | [run 48054376546](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48054376546), `e883f27`: ephemeral backend integration PASS |
 | Android build | PASS | [run 48054376024](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48054376024), `e883f27`: common audit, unit tests, lint, debug/release APK; build job PASS |
 | Android emulator | PASS | Тот же run `48054376024`: emulator smoke PASS, включая QA instrumentation, темы, клавиатуру, крупный текст, landscape и relaunch |
-| iOS Intel compile / Simulator | FAIL | [run 48089769014](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48089769014), `6b86d9c`: календарный notification adapter скомпилирован, но `:composeApp:compileKotlinIosX64` выявил `Dispatchers.IO` в backup VM и аргументы `postNotificationName` в widget refresher. Исправлены в `e02bea3`; [run 48093358880](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48093358880) ещё не подтверждён. Xcode/XCTest пока не запускались |
+| iOS Intel Kotlin/Native | PASS | [run 48102496634](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48102496634), `e895735`: `linkDebugFrameworkIosX64`, общий `iosX64Test` — BUILD SUCCESSFUL; XML artifact `ios-simulator-x86_64`: 105 tests, 0 failures/errors/skipped. Модули без Native-тестов имеют task SKIPPED и не добавляются в число passed |
+| iOS Intel Xcode host / Simulator UI | FAIL | Тот же run `48102496634`: Swift host и WidgetKit extension скомпилированы, Xcode linker не нашёл `LocalViewModelStoreOwner$stableprop_getter` из Lifecycle Compose. Приложение не слинковано; XCTest, проверка `.app/compose-resources`, сохранение после перезапуска и темы ещё не выполнены |
 | iOS arm64 compile / Simulator | BLOCKED | Runs `48042615192`, `48054376064`, `48060005123`, `48063579338`: hosted `macos-15` runner не выделен до checkout из-за capacity constraints; это не результат компиляции. Ручной `intel_only=true` проверяет доступный Intel runner отдельно |
 
 Android smoke выдаёт разрешение уведомлений до launch, использует фактический
@@ -63,7 +64,7 @@ RU/EN-селектор, сохраняет APK до cold relaunch и выгру�
 исправления Android — PASS. Граф iOS выбирал datetime 0.7.1 через CMP Material 3; зависимости
 согласованы с ним, а общее время переведено на `kotlin.time`. В sync вынесена
 платформенная короткая блокировка для синхронных lifecycle-вызовов. Эти изменения
-ожидают повторного macOS CI. Локально QA также подтвердил legacy Room v13 на физическом
+прошли Native compile/tests в run `48102496634`, но Xcode host пока не слинкован. Локально QA также подтвердил legacy Room v13 на физическом
 Android в изолированном applicationId.
 
 Серверный HTTP contract не доказывает обмен между установленными Android и iOS

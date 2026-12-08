@@ -190,7 +190,8 @@ backup v1, legacy-дневник, RU/EN и режимы оформления б�
 | Backend JVM | PASS частично | 16 passed, 3 PostgreSQL tests skipped; `build/kmp/server-tests-final.log` |
 | PostgreSQL integration | BLOCKED | Локальная disposable БД отсутствует; workflow теперь включает `VDVOEM_TEST_DATABASE=1` |
 | Android Emulator | BLOCKED | В локальном SDK нет emulator; физический Android smoke не заменяет emulator CI |
-| iOS Intel compile / Simulator | FAIL | CI run `48089769014`, `6b86d9c`: календарь скомпилирован, `composeApp` выявил backup dispatcher и widget notification arguments. Исправлены в `e02bea3`; повторный run `48093358880` ещё не подтверждён. Xcode/XCTest не запускались |
+| iOS Intel Kotlin/Native | PASS | CI run `48102496634`, `e895735`: framework слинкован, XML подтверждает 105/105 Native-тестов, без ошибок и пропусков в test cases |
+| iOS Intel Xcode / Simulator UI | FAIL | Тот же run: Swift host и виджеты скомпилированы, host linker не нашёл Lifecycle `LocalViewModelStoreOwner$stableprop_getter`; UI XCTest не запускался |
 | iOS arm64 compile / Simulator | BLOCKED | Hosted `macos-15` runner не выделен до checkout в runs `48042615192`, `48054376064`, `48060005123`, `48063579338`; это инфраструктурное ограничение. Для независимой проверки Intel добавлен `intel_only=true` |
 | Физический Android | PASS | Samsung SM-A226B, Android 13/API 33, `app.vdvoem.kmpqa`: 3/3 теста, темы, крупный текст, IME, поворот, relaunch, legacy Room v13 с/без identity и сохранение synthetic pair; production-пакет не затронут |
 | Физический iPhone / TestFlight | Не проверено | Нужны Apple Team/provisioning и отдельный запуск; публикация не выполнялась |

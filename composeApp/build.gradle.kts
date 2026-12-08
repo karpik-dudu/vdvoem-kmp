@@ -41,9 +41,9 @@ kotlin {
             implementation("androidx.room:room-runtime:2.7.2")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
             implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.7.1")
-            implementation("io.insert-koin:koin-core:4.0.0")
-            implementation("io.insert-koin:koin-compose:4.0.0")
-            implementation("io.insert-koin:koin-compose-viewmodel:4.0.0")
+            implementation("io.insert-koin:koin-core:4.1.1")
+            implementation("io.insert-koin:koin-compose:4.1.1")
+            implementation("io.insert-koin:koin-compose-viewmodel:4.1.1")
         }
         androidMain.dependencies {
             implementation("androidx.activity:activity-compose:1.9.3")
