@@ -5,7 +5,7 @@ output="$PWD/build/ci/android/device"
 mkdir -p "$output"
 
 collect() {
-  adb logcat -d -v threadtime > "$output/logcat.txt" || true
+  timeout 15s adb logcat -d -v threadtime > "$output/cleanup-logcat.txt" 2>&1 || true
   adb shell dumpsys activity activities > "$output/activities.txt" || true
   adb pull /sdcard/Android/data/app.vdvoem.kmpqa/files/ci "$output/screenshots" || true
   adb shell settings put system font_scale 1.0 || true
@@ -23,7 +23,21 @@ bash ./gradlew :app:connectedKmpQaDebugAndroidTest -PkmpQa=true --console=plain 
 adb shell am force-stop app.vdvoem.kmpqa
 adb shell am start -W -n app.vdvoem.kmpqa/app.vdvoem.MainActivity
 python3 scripts/ci/verify-android-saved-state.py "$output"
-adb logcat -d -v threadtime > "$output/logcat.txt"
+logcat_status=1
+for attempt in 1 2 3; do
+  if timeout 15s adb logcat -d -v threadtime > "$output/logcat.txt" 2> "$output/logcat-attempt-$attempt.stderr"; then
+    logcat_status=0
+    break
+  else
+    logcat_status=$?
+    echo "Android smoke logcat attempt $attempt failed with exit $logcat_status."
+  fi
+  if [[ "$attempt" -lt 3 ]]; then sleep 1; fi
+done
+if [[ "$logcat_status" -ne 0 ]]; then
+  echo '::error::Could not collect the required post-relaunch logcat after three attempts.'
+  exit "$logcat_status"
+fi
 if grep -E 'FATAL EXCEPTION|ANR in app\.vdvoem\.kmpqa|Process: app\.vdvoem\.kmpqa.*has died' "$output/logcat.txt"; then
   echo '::error::Crash or ANR detected during Android smoke.'
   exit 1
