@@ -280,7 +280,22 @@ final class SyncE2ETests: XCTestCase {
     private func reveal(_ element: XCUIElement, in application: XCUIApplication) {
         for _ in 0..<8 {
             if element.exists && element.isHittable { return }
-            application.swipeUp()
+            if application.keyboards.firstMatch.exists {
+                // An application-wide swipe can begin on the keyboard, which
+                // consumes the gesture without scrolling the Compose form.
+                // Keep the whole drag between the header and keyboard top.
+                let keyboardTop = application.keyboards.firstMatch.frame.minY
+                let top = application.frame.minY + application.frame.height * 0.18
+                let bottom = min(keyboardTop, application.frame.maxY) - 24
+                XCTAssertGreaterThan(bottom, top, "A visible form area must remain above the keyboard")
+                let origin = application.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
+                let x = application.frame.width * 0.5
+                origin.withOffset(CGVector(dx: x, dy: bottom - application.frame.minY))
+                    .press(forDuration: 0.1, thenDragTo: origin.withOffset(
+                        CGVector(dx: x, dy: top - application.frame.minY)))
+            } else {
+                application.swipeUp()
+            }
         }
         XCTAssertTrue(element.waitForExistence(timeout: 10), "The shared UI element must exist")
         XCTAssertTrue(element.isHittable, "The shared UI element must be reachable after bounded scrolling")
