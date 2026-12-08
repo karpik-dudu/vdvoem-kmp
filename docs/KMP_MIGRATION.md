@@ -185,19 +185,20 @@ backup v1, legacy-дневник, RU/EN и режимы оформления б�
 | Common-аудит | PASS | `build/kmp/common-report-final.json`: импорты, границы модулей, ресурсы, SQL-миграции, отсутствие дубликатов |
 | Android APK | PASS | `build/kmp/android-final-validation.log`, `:app:assembleDebug` |
 | Android lint | PASS | 0 Error/Fatal, 258 Warning; lint 8.8.2 через официальный override |
-| Unit/common на Android JVM | PASS | 245 тестов, 0 skipped/failures; `build/kmp/android-tests-final.log` |
+| Unit/common на Android JVM | PASS | `ae11713`, CI `48133448122`: скачанные XML 248/248, 0 failures/errors/skipped; lint и APK также PASS |
 | Android instrumentation APK | PASS | QA `:app:assembleKmpQaDebugAndroidTest -PkmpQa=true`; smoke запущен на физическом Samsung SM-A226B, Android 13/API 33 |
 | Backend JVM | PASS частично | 16 passed, 3 PostgreSQL tests skipped; `build/kmp/server-tests-final.log` |
-| PostgreSQL integration | BLOCKED | Локальная disposable БД отсутствует; workflow теперь включает `VDVOEM_TEST_DATABASE=1` |
-| Android Emulator | BLOCKED | В локальном SDK нет emulator; физический Android smoke не заменяет emulator CI |
+| PostgreSQL integration | PASS в CI | `93e0939`, run `48129580062`: 19/19 JVM tests без пропусков; настоящий disposable Ktor/PostgreSQL contract, не app↔app E2E |
+| Android Emulator | PASS в CI | `ae11713`, run `48133448122`: 4/4 instrumentation, 0 failures/errors/skipped, темы/крупный текст/IME/landscape/cold relaunch, обязательная crash-проверка; transient ADB read учитывается ограниченными повторами |
 | iOS Intel Kotlin/Native | PASS | CI run `48102496634`, `e895735`: framework слинкован, XML подтверждает 105/105 Native-тестов, без ошибок и пропусков в test cases |
 | iOS Intel Xcode / Simulator UI | FAIL | Тот же run: Swift host и виджеты скомпилированы, host linker не нашёл Lifecycle `LocalViewModelStoreOwner$stableprop_getter`; UI XCTest не запускался |
 | Повтор Intel с Koin 4.1.1 | BLOCKED | `48117433199`, `b0e028c`: Native Gradle PASS10m52s; `simctl bootstatus` завис на System App до Xcode. Отменён после диагностики. Xcode теперь собирается до boot, ожидание загрузки ограничено600s; результат linker fix ещё не подтверждён |
 | Android Room 1→13 runtime | PASS | Дополнительный `MigrationChainTest`, Samsung SM-A226B/API33:1/1, штатная Room-фабрика мигрирует независимый файл v1, проверяет schema/данные/UUID/tombstone/defaults/date normalization и reopen. Изолированный cache fixture, не замена основной БД |
+| Android install поверх штатной v13 | PASS | Samsung QA: независимая v13 установлена в normal `databases/vdvoem.db` до `install -r`; baseline после установки и после двух cold launch MainActivity совпал по всем столбцам/17 строкам/12 таблицам, 5 tombstone сохранены. `build/kmp/installed-legacy-v13-evidence.json`; PRIVATE backup не публикуется |
 | iOS arm64 compile / Simulator | BLOCKED | Hosted `macos-15` runner не выделен до checkout в runs `48042615192`, `48054376064`, `48060005123`, `48063579338`; это инфраструктурное ограничение. Для независимой проверки Intel добавлен `intel_only=true` |
 | Физический Android | PASS | Samsung SM-A226B, Android 13/API 33, `app.vdvoem.kmpqa`: 3/3 теста, темы, крупный текст, IME, поворот, relaunch, legacy Room v13 с/без identity и сохранение synthetic pair; production-пакет не затронут |
 | Физический iPhone / TestFlight | Не проверено | Нужны Apple Team/provisioning и отдельный запуск; публикация не выполнялась |
-| Android↔iOS exchange | Не проверено | Требуется временный backend и оба клиента; см. `KMP_ACCEPTANCE.md` |
+| Android↔iOS exchange | В работе, не PASS | Android publish `kmp-20261208-a` PASS1/1 после install-over-v13; временный backend `48129024787` attempt2, iOS E2E `48134414418` запущен. Получение iOS/ответ Android/offline relaunch ещё не подтверждены; см. `KMP_ACCEPTANCE.md` |
 
 Debug APK: `app/build/outputs/apk/debug/app-debug.apk`, SHA-256
 `8D204DA7F4843ED003E6549D4BD753BCC39F56B56E3FE16450B1F657CD535881`.

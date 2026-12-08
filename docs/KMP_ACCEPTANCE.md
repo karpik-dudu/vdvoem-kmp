@@ -54,10 +54,16 @@ force-stop содержит `CI Anna` и `CI Victor`, FATAL/ANR не обнар�
 | Backend / PostgreSQL | PASS | [run 48117432854](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48117432854), `b0e028c`: ephemeral backend integration PASS |
 | Android build | PASS | [run 48117432655](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48117432655), `b0e028c`: common audit, 248 unit tests без ошибок/пропусков, lint, debug/release APK; XML скачаны в `build/kmp/android-evidence-b0e028c` |
 | Android emulator | PASS | Тот же run `48117432655`: XML подтверждает 3/3 instrumentation, 0 failures/errors/skipped; темы, клавиатура, крупный текст, landscape и relaunch |
+| Android `93e0939` build/unit и instrumentation | PASS по XML, job FAIL после тестов | [run 48129580325](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48129580325): build job PASS (lint/APK); скачаны XML 248/248 unit и 4/4 Emulator tests, 0 failures/errors/skipped. Cold relaunch подтвердил имена. Последующий ADB diagnostic collection завершился 255; общий workflow не PASS. Evidence `build/kmp/android-evidence-93e0939`, причина разбирается отдельно |
+| Android `ae11713` полный workflow | PASS | [run 48133448122](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48133448122): build/lint/APK, emulator smoke, cold relaunch и обязательная crash-проверка завершены. Скачанные XML: 248 unit + 4 instrumentation, 0 failures/errors/skipped. `build/kmp/android-evidence-ae11713`. Ограниченные повторы logcat устраняют transient transport255 без ослабления crash-проверки |
+| Backend `93e0939` | PASS | [run 48129580062](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48129580062): скачаны XML, 19/19, 0 failures/errors/skipped; `build/kmp/backend-evidence-93e0939` |
 | Android после согласования Koin | PASS | `b0e028c`, publication snapshot: `:app:assembleDebug testDebugUnitTest` — BUILD SUCCESSFUL, 248 tests, 0 failures/errors/skipped. Samsung SM-A226B/API33: Room 2/2 и UI smoke 1/1 PASS после снятия keyguard, cold relaunch сохранил CI Anna / CI Victor, process logcat без FATAL/ANR. Логи `build/kmp/koin411-*`; новый emulator-прогон учитывается отдельно |
 | iOS Intel Kotlin/Native | PASS | [run 48102496634](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48102496634), `e895735`: `linkDebugFrameworkIosX64`, общий `iosX64Test` — BUILD SUCCESSFUL; XML artifact `ios-simulator-x86_64`: 105 tests, 0 failures/errors/skipped. Модули без Native-тестов имеют task SKIPPED и не добавляются в число passed |
 | iOS Intel Xcode host / Simulator UI | FAIL | Тот же run `48102496634`: Swift host и WidgetKit extension скомпилированы, Xcode linker не нашёл `LocalViewModelStoreOwner$stableprop_getter` из Lifecycle Compose. Приложение не слинковано; XCTest, проверка `.app/compose-resources`, сохранение после перезапуска и темы ещё не выполнены |
 | iOS arm64 compile / Simulator | BLOCKED | Runs `48042615192`, `48054376064`, `48060005123`, `48063579338`: hosted `macos-15` runner не выделен до checkout из-за capacity constraints; это не результат компиляции. Ручной `intel_only=true` проверяет доступный Intel runner отдельно |
+| iOS Intel Native / Xcode host `37bf0ed` | PASS сборки | [run 48128877445](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48128877445): скачанные XML 105/105 Native tests, 0 failures/errors/skipped; Xcode `TEST BUILD SUCCEEDED`, `.app` сохранён, Simulator загрузился. Evidence: `build/kmp/ios-evidence-48128877445` |
+| iOS Intel UI `37bf0ed` | FAIL | Тот же run: Home не появился; stderr приложения содержит `Keychain read failed (OSStatus -34018)` и `NOT_CODESIGNED`. Сборка CI с `CODE_SIGNING_ALLOWED=NO` не годится для запуска настоящего Keychain. Первый XCTest завершился ошибкой, затем timeout 480s; темы/крупный текст/relaunch не проверены |
+| iOS E2E `ae11713` | FAIL до join | [run 48134414418](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48134414418): `scope.json` подтверждает Native, Xcode link, Compose resources, упаковку и boot; XCTest потерял связь с приложением до первого milestone. D/R/T и оба события отсутствуют, `database-checks.json.passed=false`; отсутствие P/W/G в пустой базе не доказывает privacy. Evidence: `build/kmp/ios-sync-evidence-48134414418` |
 
 Для Xcode linker Koin согласован на 4.1.1 (`b0e028c`), как рекомендовано upstream
 CMP-9241. В [run 48117433199](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48117433199)
@@ -93,11 +99,58 @@ Android `SyncE2ETest.exchangeWithIos` вызывается только явно
 установленного `app.vdvoem.kmpqa`. Контейнер production-пакета не используется.
 Пока это проверка компиляции сценария, не PASS сетевого обмена.
 
+Android publish фактически выполнен на Samsung SM-A226B/API33 после install-over-v13:
+`kmp-20261208-a`, instrumentation PASS1/1, временный backend `48129024787` attempt2,
+серверная пара создана, событие A и D/R/T отправлены через штатные репозитории/
+SyncController; P/W/G созданы локально. Evidence: `build/kmp/sync-e2e-kmp-20261208-a`.
+Это PASS Android-фазы, получение партнёром ещё не подтверждено.
+После force-stop приватная SQLite-копия подтвердила author fixtures и перенос
+всех16 прежних entity-строк в server pairId без изменения остальных полей;
+`android-after-publish-checks.json`. Это проверка локального сохранения и promotion,
+не проверка того, что партнёр получил или не получил записи.
+[iOS E2E 48134414418](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48134414418)
+на `ae11713` завершился FAIL до join: сборка и boot PASS, XCTest потерял приложение,
+shared fixtures отсутствуют. Android receive/persisted для этой попытки не запускались:
+ответного B-события ещё нет. Для повторения исправляется подпись Simulator и
+готовится новый временный backend; прежняя QA-база сохраняется.
+
 `scripts/ci/android-sync-e2e.ps1` запускает отдельные процессы для фаз `publish`,
 `receive`, `persisted`. Последняя фаза требует предварительно остановленный
 временный backend: Application сама планирует sync при старте, и доступный сервер
 мог бы скрыть потерю локальной базы повторным скачиванием. JSON evidence содержит
 только синтетические IDs и invite, без токена и дампа vault.
+
+Продолжение 2026-12-08: одноразовый backend `48129024787`, attempt 2, прошёл
+server tests/installDist и публичный health. Endpoint artifact опубликован до
+окончания job; первый attempt остановился до тестов на Maven HTTP 429.
+
+В штатном контейнере Samsung QA подготовлен независимый legacy v13 файл:
+`prepare-android-legacy-e2e.py` сохранил PRIVATE backup, заменил только точные
+DB/WAL/SHM, установил проверенный `app.vdvoem.kmpqa` через `install -r` и сравнил
+SHA-256/строки/версии/tombstone до и после установки. Результат подготовки PASS.
+После установки настоящая MainActivity дважды запущена после force-stop:
+UI показал legacy-профиль, после каждой остановки копия штатной DB/WAL/SHM
+прошла integrity_check и точное сравнение всех столбцов/значений 17 строк
+в 12 таблицах, включая 5 tombstone, с независимым baseline — PASS.
+Отдельный opt-in тест DI singleton скомпилирован в публикационном снимке
+(`:app:compileKmpQaDebugAndroidTestKotlin -PkmpQa=true --offline`, PASS), runtime не выполнен.
+Evidence под `build/kmp/android-legacy-e2e/legacy-v13-1dc0f7b3cca046daa6e167c3e8feb20a`;
+PRIVATE backup не предназначен для публикации.
+
+Штатная legacy v13 проверяется отдельно от изолированных fixture-тестов:
+
+```powershell
+python scripts/ci/prepare-android-legacy-e2e.py --adb <adb.exe> --serial <qa-device> --apk <qa.apk> --output build/kmp/android-legacy-e2e
+# После подготовки не запускать UI или сетевой E2E до baseline-проверки.
+adb -s <qa-device> shell am instrument -w -r -e class app.vdvoem.ci.InstalledLegacyDatabaseTest -e e2eLegacyInstalled 1 app.vdvoem.kmpqa.test/androidx.test.runner.AndroidJUnitRunner
+adb -s <qa-device> shell am force-stop app.vdvoem.kmpqa
+# Повторить тот же instrumentation вызов для второго процесса.
+```
+
+Требуются установленный тестовый APK с этим opt-in классом и synthetic QA без
+настроенных credentials. Скрипт останавливается при непрозрачном vault или
+неизвестном sync state. Чтение baseline через Koin/Room и повторный процесс
+должны завершиться успешно прежде, чем подготовка считается acceptance PASS.
 
 ## Локальные проверки без сборки
 

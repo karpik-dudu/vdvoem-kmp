@@ -299,17 +299,22 @@ fi
 
 stage=xcode_build
 echo 'Compiling and linking the app before any Simulator create or boot operation.'
+# Keep real simulator Keychain access: Xcode injects the application identity
+# during ad-hoc signing; a development team or provisioning profile is not used.
 if run_logged xcodebuild python3 scripts/ci/run-bounded.py --seconds 1800 -- xcodebuild -project iosApp/Vdvoem.xcodeproj -scheme Vdvoem \
   -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
-  -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+  -derivedDataPath "$derived" CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES \
+  ENTITLEMENTS_REQUIRED=YES CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES \
   ARCHS=x86_64 ONLY_ACTIVE_ARCH=YES KOTLIN_FRAMEWORK_TARGET=iosX64 build-for-testing; then
   build_status=passed
 else
   build_status=failed
   exit 1
 fi
-stage=compose_resources
 app="$derived/Build/Products/Debug-iphonesimulator/Vdvoem.app"
+stage=simulator_signing
+run_logged simulator-signing python3 scripts/ci/verify-ios-simulator-signing.py "$app" "$derived"
+stage=compose_resources
 if [[ ! -d "$app/compose-resources" ]]; then
   resources_status=failed
   echo 'Compose resources are missing from the built iOS app.' >&2

@@ -28,13 +28,18 @@ cleanup() {
 }
 trap cleanup EXIT
 # Compile/link before boot: a stalled Simulator must not hide a host linker failure.
+# Keychain needs Xcode's generated simulator identity even without a development
+# team. Ad-hoc signing keeps the real Security.framework storage available.
 python3 scripts/ci/run-bounded.py --seconds 1800 -- xcodebuild -project iosApp/Vdvoem.xcodeproj -scheme Vdvoem \
   -configuration Debug -sdk iphonesimulator -destination "id=$simulator" \
-  -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+  -derivedDataPath "$derived" CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES \
+  ENTITLEMENTS_REQUIRED=YES CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES \
   KOTLIN_FRAMEWORK_TARGET="$framework_target" \
   build-for-testing 2>&1 | tee "$output/xcodebuild.txt"
 
 app="$derived/Build/Products/Debug-iphonesimulator/Vdvoem.app"
+python3 scripts/ci/verify-ios-simulator-signing.py "$app" "$derived" \
+  2>&1 | tee "$output/simulator-signing.txt"
 if [[ ! -d "$app/compose-resources" ]]; then
   echo 'Compose resources are missing from the built iOS app.' >&2
   exit 1
@@ -59,7 +64,8 @@ run_test() {
   python3 scripts/ci/run-bounded.py --seconds 480 -- xcodebuild -project iosApp/Vdvoem.xcodeproj -scheme Vdvoem \
     -configuration Debug -destination "id=$simulator" -derivedDataPath "$derived" \
     -resultBundlePath "$output/$label.xcresult" -parallel-testing-enabled NO \
-    "-only-testing:$selector" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+    "-only-testing:$selector" CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES \
+    ENTITLEMENTS_REQUIRED=YES CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES \
     test-without-building 2>&1 | tee "$output/$label.txt"
   xcrun xcresulttool export attachments --path "$output/$label.xcresult" \
     --output-path "$output/$label-attachments" || true
