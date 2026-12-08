@@ -98,3 +98,200 @@ final class AppSmokeTests: XCTestCase {
         add(attachment)
     }
 }
+
+/// Opt-in Android -> iOS -> Android exchange. The Android peer must first create
+/// the disposable pair and A-<marker> through its installed repositories and sync implementation.
+/// Kept in this file because the Xcode project has explicit source references.
+final class SyncE2ETests: XCTestCase {
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        executionTimeAllowance = 360
+    }
+
+    func testAndroidEventExchangeAndRelaunch() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["SYNC_E2E_ENABLED"] == "1" else {
+            throw XCTSkip("Use the dedicated ios-sync-e2e runner with a disposable backend")
+        }
+        let backend = try XCTUnwrap(environment["SYNC_E2E_BACKEND_URL"], "Runner backend is missing")
+        let invite = try XCTUnwrap(environment["SYNC_E2E_INVITE_CODE"], "Runner invite is missing")
+        let marker = try XCTUnwrap(environment["SYNC_E2E_MARKER"], "Runner marker is missing")
+        let components = try XCTUnwrap(URLComponents(string: backend), "Invalid backend URL")
+        XCTAssertEqual(components.scheme, "https", "Use the disposable HTTPS backend")
+        let host = try XCTUnwrap(components.host, "Backend host is missing")
+        XCTAssertFalse(host.contains("185.213.240.43") || host.contains("185-213-240-43"),
+                       "The production backend is forbidden")
+        XCTAssertNotNil(host.range(of: "^[A-Za-z0-9-]+\\.trycloudflare\\.com$", options: .regularExpression),
+                        "Use the same disposable Quick Tunnel as the Android peer")
+        XCTAssertNil(components.port)
+        XCTAssertTrue(components.path.isEmpty || components.path == "/")
+        XCTAssertNil(components.user)
+        XCTAssertNil(components.password)
+        XCTAssertNil(components.query)
+        XCTAssertNil(components.fragment)
+        XCTAssertNotNil(invite.range(of: "^[A-Z0-9]{8}$", options: .regularExpression), "Invalid synthetic invite")
+        XCTAssertNotNil(marker.range(of: "^[A-Za-z0-9-]{1,48}$", options: .regularExpression),
+                           "Use the Android peer's unique synthetic marker")
+
+        let application = XCUIApplication()
+        application.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        // Credentials are obtained by the app's normal join request. Only this
+        // XCTest process receives the three parameters from the .xctestrun file.
+        application.launch()
+        XCTAssertTrue(labeled(application, "Home").waitForExistence(timeout: 30))
+        openConnection(application)
+
+        // ConnectPairScreen has four eager fields in this order: server, name A,
+        // name B, invite. Prefer labels, retaining the known order as a fallback
+        // for Compose accessibility versions that expose the input without its label.
+        let serverField = formField(application, label: "Server address", index: 0)
+        reveal(serverField, in: application)
+        serverField.tap()
+        serverField.typeText(backend)
+        let inviteField = formField(application, label: "Invite code", index: 3)
+        reveal(inviteField, in: application)
+        inviteField.tap()
+        inviteField.typeText(invite)
+        tap(application, "Join")
+        XCTAssertTrue(labeled(application, "Couple created").waitForExistence(timeout: 60),
+                      "Joining must complete through the real backend")
+        tap(application, "Done")
+        checkpoint("ios_joined_using_shared_ui")
+
+        openCalendar(application)
+        assertEvent("A-" + marker, in: application)
+        checkpoint("android_event_received_before_local_create")
+        attachExchangeScreen("sync-e2e-01-android-event-received")
+
+        tap(application, "Add event")
+        let title = application.textFields.firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "The shared calendar editor must open")
+        title.tap()
+        title.typeText("B-" + marker)
+        tap(application, "Save")
+        waitUntil("The calendar editor must close after saving", timeout: 15) {
+            !title.exists
+        }
+        assertEvent("B-" + marker, in: application)
+        checkpoint("ios_event_created_using_shared_ui")
+
+        openConnection(application)
+        XCTAssertTrue(labeled(application, "Couple connected").waitForExistence(timeout: 20))
+        tap(application, "Sync now")
+        waitUntil("Manual sync must finish within the bounded timeout", timeout: 60) {
+            let sync = self.labeled(application, "Sync now")
+            return sync.exists && sync.isEnabled && !self.labeled(application, "Syncing…").exists
+        }
+        tap(application, "Back")
+        // The pending row sits between the connection row and the Data heading.
+        // Materialize that part of More before testing the row's absence.
+        let dataHeading = labeled(application, "Data")
+        reveal(dataHeading, in: application)
+        let connection = labeled(application, "Data sharing settings", contains: true)
+        XCTAssertTrue(connection.isHittable, "The pending-row area must remain on screen")
+        let pending = application.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", "Not sent:")
+        ).firstMatch
+        waitUntil("The UI must acknowledge all pending changes after manual sync", timeout: 20) {
+            dataHeading.isHittable && connection.isHittable && !pending.exists
+        }
+        checkpoint("ios_manual_sync_finished_with_no_pending_changes")
+
+        openCalendar(application)
+        assertEvent("A-" + marker, in: application)
+        assertEvent("B-" + marker, in: application)
+        attachExchangeScreen("sync-e2e-02-after-exchange")
+        application.terminate()
+        application.launch()
+        XCTAssertTrue(labeled(application, "Home").waitForExistence(timeout: 30))
+        openConnection(application)
+        XCTAssertTrue(labeled(application, "Couple connected").waitForExistence(timeout: 20),
+                      "The joined pair must survive process relaunch")
+        checkpoint("ios_pair_connection_visible_after_process_relaunch")
+        openCalendar(application)
+        assertEvent("A-" + marker, in: application)
+        assertEvent("B-" + marker, in: application)
+        attachExchangeScreen("sync-e2e-03-after-process-relaunch")
+        checkpoint("both_events_visible_after_process_relaunch")
+        // The separate Android peer still has to sync and assert B-<marker>.
+        // These milestones deliberately do not claim that reverse receipt.
+    }
+
+    private func openConnection(_ application: XCUIApplication) {
+        tap(application, "More")
+        scrollToTop(application)
+        tap(application, "Data sharing settings", contains: true)
+    }
+
+    private func openCalendar(_ application: XCUIApplication) {
+        tap(application, "More")
+        scrollToTop(application)
+        tap(application, "All sections", contains: true)
+        tap(application, "Calendar", contains: true)
+        XCTAssertTrue(labeled(application, "Add event").waitForExistence(timeout: 15))
+    }
+
+    private func formField(_ application: XCUIApplication, label: String, index: Int) -> XCUIElement {
+        let field = application.textFields.matching(
+            NSPredicate(format: "label CONTAINS %@ OR placeholderValue CONTAINS %@", label, label)
+        ).firstMatch
+        if field.exists { return field }
+        XCTAssertTrue(application.textFields.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(application.textFields.count, 4, "The unconnected form must expose all four shared inputs")
+        return application.textFields.element(boundBy: index)
+    }
+
+    private func labeled(_ application: XCUIApplication, _ text: String, contains: Bool = false) -> XCUIElement {
+        let predicate = contains
+            ? NSPredicate(format: "label CONTAINS %@", text)
+            : NSPredicate(format: "label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
+                          text, text + "\n", text + ", ")
+        let button = application.buttons.matching(predicate).firstMatch
+        if button.exists { return button }
+        return application.descendants(matching: .any).matching(predicate).firstMatch
+    }
+
+    private func tap(_ application: XCUIApplication, _ text: String, contains: Bool = false) {
+        let element = labeled(application, text, contains: contains)
+        reveal(element, in: application)
+        XCTAssertTrue(element.isEnabled, "The requested shared UI action must be enabled")
+        element.tap()
+    }
+
+    private func assertEvent(_ title: String, in application: XCUIApplication) {
+        let event = application.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@", title)
+        ).firstMatch
+        reveal(event, in: application)
+        XCTAssertTrue(event.isHittable, "The marker event must be visible in the shared calendar")
+    }
+
+    private func reveal(_ element: XCUIElement, in application: XCUIApplication) {
+        for _ in 0..<8 {
+            if element.exists && element.isHittable { return }
+            application.swipeUp()
+        }
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "The shared UI element must exist")
+        XCTAssertTrue(element.isHittable, "The shared UI element must be reachable after bounded scrolling")
+    }
+
+    private func scrollToTop(_ application: XCUIApplication) {
+        for _ in 0..<4 { application.swipeDown() }
+    }
+
+    private func waitUntil(_ message: String, timeout: TimeInterval, condition: @escaping () -> Bool) {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in condition() }, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: timeout), .completed, message)
+    }
+
+    private func checkpoint(_ name: String) {
+        print("SYNC_E2E_CHECK " + name)
+    }
+
+    private func attachExchangeScreen(_ name: String) {
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}

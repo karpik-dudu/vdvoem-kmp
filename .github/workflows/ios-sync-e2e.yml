@@ -1,0 +1,68 @@
+name: iOS Android sync E2E (disposable backend)
+
+on:
+  workflow_dispatch:
+    inputs:
+      intel_only:
+        description: 'Только macos-15-intel / iosX64; должно быть true'
+        type: boolean
+        required: true
+        default: true
+      backend_url:
+        description: 'Одноразовый HTTPS Quick Tunnel (*.trycloudflare.com) Android-пары; без production'
+        type: string
+        required: true
+      invite_code:
+        description: 'Синтетический код из 8 символов, созданный Android через настоящий sync'
+        type: string
+        required: true
+      marker:
+        description: 'Маркер 1–48 [A-Za-z0-9-]; Android отправил A/D/R/T и создал приватные P/W/G'
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-sync-e2e-${{ github.ref }}-${{ inputs.marker }}
+  cancel-in-progress: false
+
+jobs:
+  simulator:
+    runs-on: macos-15-intel
+    timeout-minutes: 70
+    env:
+      EXPECTED_XCODE_VERSION: '26.0.1'
+      EXPECTED_ARCHITECTURE: x86_64
+      SYNC_E2E_INTEL_ONLY: ${{ inputs.intel_only }}
+      SYNC_E2E_BACKEND_URL: ${{ inputs.backend_url }}
+      SYNC_E2E_INVITE_CODE: ${{ inputs.invite_code }}
+      SYNC_E2E_MARKER: ${{ inputs.marker }}
+    steps:
+      - name: Mask the synthetic invite in job logs
+        run: printf '::add-mask::%s\n' "$SYNC_E2E_INVITE_CODE"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Cache Kotlin Native toolchain
+        uses: actions/cache@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-2.2.21-xcode26.0.1-${{ hashFiles('build.gradle.kts', 'core/**/build.gradle.kts', 'composeApp/build.gradle.kts') }}
+          restore-keys: konan-${{ runner.os }}-${{ runner.arch }}-2.2.21-xcode26.0.1-
+      - name: Shared Compose join, exchange and process relaunch
+        run: bash scripts/ci/ios-sync-e2e.sh
+      # The Android peer must subsequently sync and assert B-<marker>. This job
+      # records that outstanding half explicitly; it does not claim full acceptance.
+      - name: Upload sanitized iOS evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-sync-e2e-x86_64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/ci/ios-sync-e2e/evidence/**
+          if-no-files-found: warn
+          retention-days: 3
