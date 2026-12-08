@@ -49,7 +49,7 @@ class BackupViewModel(
     // останутся на устройстве, но сохранятся в ручной копии.
     private val diaryReminderRepository = RoomDiaryReminderRepository(database.diaryReminderDao())
 
-    suspend fun buildExport(): String = withContext(Dispatchers.IO) {
+    suspend fun buildExport(): String = withContext(Dispatchers.Default) {
         val myDevice = deviceIdentity.deviceId()
         PairBackup.export(
             PairBackup.Snapshot(
@@ -77,7 +77,7 @@ class BackupViewModel(
         )
     }
 
-    suspend fun import(raw: String): ImportResult = withContext(Dispatchers.IO) {
+    suspend fun import(raw: String): ImportResult = withContext(Dispatchers.Default) {
         val snapshot = PairBackup.parse(raw) ?: return@withContext ImportResult(ok = false)
         if (!PairBackup.hasValidIds(snapshot)) return@withContext ImportResult(ok = false)
         val myDevice = deviceIdentity.deviceId()

@@ -100,8 +100,8 @@ class IosWidgetRefresher(
         val defaults = NSUserDefaults(suiteName = WIDGET_APP_GROUP) ?: return
         defaults.setObject(widgetJson.encodeToString(snapshot), forKey = WIDGET_SNAPSHOT_KEY)
         NSNotificationCenter.defaultCenter.postNotificationName(
-            name = IOS_WIDGET_SNAPSHOT_DID_CHANGE,
-            object = null
+            IOS_WIDGET_SNAPSHOT_DID_CHANGE,
+            null
         )
     }
 
