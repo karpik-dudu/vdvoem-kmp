@@ -190,7 +190,7 @@ backup v1, legacy-дневник, RU/EN и режимы оформления б�
 | Backend JVM | PASS частично | 16 passed, 3 PostgreSQL tests skipped; `build/kmp/server-tests-final.log` |
 | PostgreSQL integration | BLOCKED | Локальная disposable БД отсутствует; workflow теперь включает `VDVOEM_TEST_DATABASE=1` |
 | Android Emulator | BLOCKED | В локальном SDK нет emulator; физический Android smoke не заменяет emulator CI |
-| iOS compile / Simulator | BLOCKED | Windows; Native API/resource исправления готовы, новый macOS CI ещё не запускался |
+| iOS compile / Simulator | BLOCKED | Windows; Native API/resource исправления готовы. Run `48042615192` дважды не был взят hosted `macos-15` arm64 runner из-за capacity constraints; native/Xcode шаги не запускались |
 | Физический Android | PASS | Samsung SM-A226B, Android 13/API 33, `app.vdvoem.kmpqa`: 3/3 теста, темы, крупный текст, IME, поворот, relaunch, legacy Room v13 с/без identity и сохранение synthetic pair; production-пакет не затронут |
 | Физический iPhone / TestFlight | Не проверено | Нужны Apple Team/provisioning и отдельный запуск; публикация не выполнялась |
 | Android↔iOS exchange | Не проверено | Требуется временный backend и оба клиента; см. `KMP_ACCEPTANCE.md` |

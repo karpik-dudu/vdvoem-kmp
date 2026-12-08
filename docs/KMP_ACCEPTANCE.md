@@ -53,7 +53,7 @@ force-stop содержит `CI Anna` и `CI Victor`, FATAL/ANR не обнар�
 | Backend / PostgreSQL | PASS | [run 47993250388](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47993250388): 19/19 JVM-тестов, 0 skipped/failures; 15 HTTP contract checks с временным PostgreSQL 16 |
 | Android build | PASS | [run 47996172079](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47996172079), `2cc31a0`: unit tests, lint, debug/release APK; артефакт `vdvoem-android-apks`. Полный отчёт `f94ee24`: 245 JVM tests, 0 skipped/failures, lint 0 errors / 259 warnings |
 | Android emulator | PASS | Тот же run `2cc31a0`: 1/1 instrumentation smoke, 0 skipped/failures. Шесть PNG в `android-emulator-smoke`: обе темы, клавиатура, крупный текст, landscape и relaunch; `relaunch.xml` содержит CI Anna / CI Victor после force-stop |
-| iOS compile / Simulator | BLOCKED | [run 47997352860](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/47997352860), `4b9c864`: core:ui прошёл; `feature:cycle` выявил несовпадение `toEpochDays()` Int/Long, `core:sync` — JVM-only dispatcher/lock. Исправления применены локально; новый macOS run ещё не запускался |
+| iOS compile / Simulator | BLOCKED | [run 48042615192](https://github.com/karpik-dudu/vdvoem-kmp/actions/runs/48042615192), commit `897508a`, attempts 1–2: job отменён hosted runner до первого шага из-за capacity constraints для `macos-15` arm64; GitHub annotation: “job was not acquired by Runner of type hosted”. Это инфраструктурный блокер, native/Xcode код не исполнялся |
 
 Android smoke выдаёт разрешение уведомлений до launch, использует фактический
 RU/EN-селектор, сохраняет APK до cold relaunch и выгружает штатный additional output.
