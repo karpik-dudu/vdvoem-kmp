@@ -10,6 +10,19 @@ private func sharedTextInputs(in application: XCUIApplication) -> XCUIElementQue
     ))
 }
 
+private func dismissKeyboardIntroduction(in application: XCUIApplication) {
+    // Fresh iOS simulators can show the system slide-to-type introduction on
+    // first focus. It consumes typeText while the Compose field remains empty.
+    let introduction = application.otherElements["UIContinuousPathIntroductionView"].firstMatch
+    if introduction.waitForExistence(timeout: 2) {
+        let proceed = introduction.buttons.matching(NSPredicate(
+            format: "label == %@ OR label == %@", "Continue", "Продолжить"
+        )).firstMatch
+        XCTAssertTrue(proceed.waitForExistence(timeout: 5), "System keyboard introduction must expose Continue")
+        proceed.tap()
+    }
+}
+
 /// Runs the actual shared Compose UI. Screenshots are evidence, not pixel-diff assertions.
 final class AppSmokeTests: XCTestCase {
     override func setUpWithError() throws {
@@ -41,6 +54,7 @@ final class AppSmokeTests: XCTestCase {
             NSPredicate(format: "label == %@ OR label == %@", "Сохранить", "Save")
         ).firstMatch
         XCTAssertTrue(save.waitForExistence(timeout: 10), "Save is exposed by Compose accessibility")
+        XCTAssertTrue(save.isEnabled, "Both names must be entered before saving")
         if !save.isHittable {
             application.swipeUp()
         }
@@ -70,9 +84,13 @@ final class AppSmokeTests: XCTestCase {
 
     private func replaceText(in field: XCUIElement, with value: String) {
         field.tap()
+        dismissKeyboardIntroduction(in: XCUIApplication())
         // The CI simulator starts with a fresh app container. Avoid synthetic
         // delete key events: their semantics differ between iOS keyboard layouts.
         field.typeText(value)
+        let entered = NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", value, value)
+        expectation(for: entered, evaluatedWith: field)
+        waitForExpectations(timeout: 10)
     }
 
     private func assertHome(_ application: XCUIApplication) {
@@ -157,10 +175,12 @@ final class SyncE2ETests: XCTestCase {
         let serverField = formField(application, label: "Server address", index: 0)
         reveal(serverField, in: application)
         serverField.tap()
+        dismissKeyboardIntroduction(in: application)
         serverField.typeText(backend)
         let inviteField = formField(application, label: "Invite code", index: 3)
         reveal(inviteField, in: application)
         inviteField.tap()
+        dismissKeyboardIntroduction(in: application)
         inviteField.typeText(invite)
         tap(application, "Join")
         XCTAssertTrue(labeled(application, "Couple created").waitForExistence(timeout: 60),
@@ -177,6 +197,7 @@ final class SyncE2ETests: XCTestCase {
         let title = sharedTextInputs(in: application).firstMatch
         XCTAssertTrue(title.waitForExistence(timeout: 10), "The shared calendar editor must open")
         title.tap()
+        dismissKeyboardIntroduction(in: application)
         title.typeText("B-" + marker)
         tap(application, "Save")
         waitUntil("The calendar editor must close after saving", timeout: 15) {
