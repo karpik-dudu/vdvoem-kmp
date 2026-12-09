@@ -25,8 +25,10 @@
   сдвига invite TextView. Следующий тест теперь закрывает клавиатуру swipe-down,
   подтверждает её исчезновение, затем проверяет invite field после обычного
   bounded swipe. Тест использует только `example.invalid` и не отправляет сеть;
-  E2E `reveal()` использует такой же dismiss-before-scroll. Изменение ещё не
-  проверено XCTest; отдельный прогон будет после публикации.
+  E2E `reveal()` использует такой же dismiss-before-scroll. Первичная сверка
+  обнаружила, что smoke runner выбирает тесты явно; selector добавлен отдельным
+  commit `b5b9674`. Текущий smoke старый и не включает этот regression; нужен
+  следующий dispatch после его завершения.
 - Arm64 unsigned compile/link подтверждён двумя workflow success: `48199610739`
   (21m16s) и повтор `48203657497` (8m40s). Подпись, runtime, физический iPhone
   и Android↔iOS sync по-прежнему не подтверждены.
