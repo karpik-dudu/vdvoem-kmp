@@ -308,14 +308,14 @@ final class SyncE2ETests: XCTestCase {
                 // An application-wide swipe can begin on the keyboard, which
                 // consumes the gesture without scrolling the Compose form.
                 // Keep the whole drag between the header and keyboard top.
-                // Use the outer gutter: dragging from the center of a TextView
-                // can be consumed by its text-selection gesture recognizer.
+                // Use the inner edge of the horizontal padding: avoid both the
+                // iOS edge-gesture region and the TextView's selection gesture.
                 let keyboardTop = application.keyboards.firstMatch.frame.minY
                 let top = application.frame.minY + application.frame.height * 0.18
                 let bottom = min(keyboardTop, application.frame.maxY) - 24
                 XCTAssertGreaterThan(bottom, top, "A visible form area must remain above the keyboard")
                 let origin = application.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
-                let x = application.frame.width * 0.03
+                let x = application.frame.width * 0.06
                 origin.withOffset(CGVector(dx: x, dy: bottom - application.frame.minY))
                     .press(forDuration: 0.1, thenDragTo: origin.withOffset(
                         CGVector(dx: x, dy: top - application.frame.minY)))
