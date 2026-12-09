@@ -398,19 +398,21 @@ final class SyncE2ETests: XCTestCase {
 
     private func reveal(_ element: XCUIElement, in application: XCUIApplication) {
         if application.keyboards.firstMatch.exists {
-            // After the invite field is revealed, the form's first heading has
-            // scrolled away. Use whichever non-control section heading remains
-            // visible to deliver the tap to ConnectPairScreen's clearFocus
-            // background handler. Keyboard swipes are unreliable on iOS.
+            // The invite field can leave both section headings outside the
+            // viewport. Tap the padded background at the leading edge first;
+            // ConnectPairScreen handles that tap by clearing focus. A visible
+            // heading remains a useful fallback, while keyboard swipes are
+            // unreliable on iOS.
+            application.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.20)).tap()
             let headings = [
                 labeled(application, "New couple"),
                 labeled(application, "Join with a code")
             ]
-            if let heading = headings.first(where: { $0.exists && $0.isHittable }) {
+            if application.keyboards.firstMatch.exists,
+               let heading = headings.first(where: { $0.exists && $0.isHittable }) {
                 heading.tap()
-            } else if let heading = headings.first(where: { $0.exists }) {
-                heading.tap()
-            } else {
+            }
+            if application.keyboards.firstMatch.exists {
                 application.keyboards.firstMatch.swipeDown()
             }
             waitUntil("The keyboard must dismiss before scrolling the shared form", timeout: 10) {
