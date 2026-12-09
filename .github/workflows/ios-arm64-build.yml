@@ -1,6 +1,18 @@
 name: iOS arm64 unsigned build (manual)
 
 on:
+  push:
+    branches: [ ci/kmp-runtime-validation ]
+    paths:
+      - '.github/workflows/ios-arm64-build.yml'
+      - 'scripts/ci/ios-arm64-build.sh'
+      - 'iosApp/**'
+      - 'composeApp/**'
+      - 'core/**'
+      - 'feature/**'
+      - 'build.gradle.kts'
+      - 'gradle/**'
+      - 'gradle.properties'
   workflow_dispatch:
 
 permissions:
