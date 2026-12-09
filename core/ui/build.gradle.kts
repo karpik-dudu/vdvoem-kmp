@@ -40,6 +40,8 @@ kotlin {
         }
         val androidUnitTest by getting {
             kotlin.srcDir("src/test/java")
+            // Retain the cancelled experiment's local test without compiling it.
+            kotlin.exclude("**/GlassMaterialTest.kt")
             dependencies {
                 implementation("junit:junit:4.13.2")
                 implementation(kotlin("test-junit"))
@@ -62,6 +64,8 @@ android {
     }
 
     sourceSets["main"].manifest.srcFile("src/androidMain/AndroidManifest.xml")
+    // Legacy UI copies remain on disk; migrated components live in commonMain.
+    sourceSets["main"].java.setSrcDirs(listOf("src/androidMain/java"))
 
     buildFeatures {
         compose = true

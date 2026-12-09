@@ -49,6 +49,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     sourceSets["main"].manifest.srcFile("src/androidMain/AndroidManifest.xml")
+    // Compile the shared editor while retaining legacy local files separately.
+    sourceSets["main"].java.setSrcDirs(listOf("src/androidMain/java"))
     buildFeatures { compose = true }
 }
 
