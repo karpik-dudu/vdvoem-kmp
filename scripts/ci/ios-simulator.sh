@@ -71,6 +71,7 @@ run_test() {
     --output-path "$output/$label-attachments" || true
   xcrun simctl io "$simulator" screenshot "$output/$label.png"
 }
+run_test pair-form VdvoemUITests/AppSmokeTests/testJoinInviteFieldAfterDismissingKeyboard
 run_test light VdvoemUITests/AppSmokeTests/testPairKeyboardThemesLargeTextAndRelaunch
 xcrun simctl ui "$simulator" appearance dark
 run_test dark VdvoemUITests/AppSmokeTests/testCurrentSystemAppearanceAndTextSize
@@ -92,6 +93,7 @@ print(json.dumps({
     "xcode": "26.0.1", "runtime": "26.0",
     "themes": ["light", "dark"], "large_text_requested": True,
     "pixel_diff_or_accessibility_audit": False,
+    "pair_form_keyboard_and_invite_reachability": True,
     "real_android_to_ios_sync": False,
     "physical_device_push_background": False,
 }, indent=2))
