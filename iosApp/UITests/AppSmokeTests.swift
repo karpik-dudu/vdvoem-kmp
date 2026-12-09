@@ -207,8 +207,10 @@ final class SyncE2ETests: XCTestCase {
         let host = try XCTUnwrap(components.host, "Backend host is missing")
         XCTAssertFalse(host.contains("185.213.240.43") || host.contains("185-213-240-43"),
                        "The production backend is forbidden")
-        XCTAssertNotNil(host.range(of: "^[A-Za-z0-9-]+\\.trycloudflare\\.com$", options: .regularExpression),
-                        "Use the same disposable Quick Tunnel as the Android peer")
+        XCTAssertNotNil(backend.range(
+            of: "\\Ahttps://(?:[a-z0-9]+(?:-[a-z0-9]+)*\\.trycloudflare\\.com|[a-z0-9]+\\.app\\.lhr\\.life)\\z",
+            options: .regularExpression
+        ), "Use the same disposable Cloudflare or localhost.run HTTPS endpoint as the Android peer")
         XCTAssertNil(components.port)
         XCTAssertTrue(components.path.isEmpty || components.path == "/")
         XCTAssertNil(components.user)

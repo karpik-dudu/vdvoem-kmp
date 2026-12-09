@@ -240,11 +240,11 @@ try:
     valid_url = (parsed.scheme == "https" and parsed.hostname and not parsed.username and not parsed.password
                  and not parsed.query and not parsed.fragment and parsed.path in ("", "/")
                  and not re.search(r"\s", url) and parsed.port is None
-                 and re.fullmatch(r"[A-Za-z0-9-]+\.trycloudflare\.com", parsed.hostname))
+                 and re.fullmatch(r"https://(?:[a-z0-9]+(?:-[a-z0-9]+)*\.trycloudflare\.com|[a-z0-9]+\.app\.lhr\.life)", url))
 except ValueError:
     valid_url = False
 if not valid_url:
-    raise SystemExit("Supply the same disposable HTTPS Quick Tunnel root URL as the Android peer, without credentials or port.")
+    raise SystemExit("Supply the same disposable Cloudflare or localhost.run root HTTPS URL as the Android peer, without credentials or port.")
 if re.search(r"185[.-]213[.-]240[.-]43", parsed.hostname, re.I):
     raise SystemExit("Production backends are forbidden.")
 if not re.fullmatch(r"[A-Z0-9]{8}", os.environ.get("SYNC_E2E_INVITE_CODE", "")):
@@ -332,9 +332,9 @@ if ! run_logged simulator-boot python3 scripts/ci/run-bounded.py --seconds 60 --
   echo 'Simulator boot failed; independent Xcode build/link evidence is already saved.' >&2
   exit 1
 fi
-if ! run_logged simulator-bootstatus python3 scripts/ci/run-bounded.py --seconds 600 -- xcrun simctl bootstatus "$simulator" -b; then
+if ! run_logged simulator-bootstatus python3 scripts/ci/run-bounded.py --seconds 900 -- xcrun simctl bootstatus "$simulator" -b; then
   run_logged simulator-devices python3 scripts/ci/run-bounded.py --seconds 30 -- xcrun simctl list devices --json || true
-  echo 'Simulator was not ready within 10 minutes; UI tests have not passed.' >&2
+  echo 'Simulator was not ready within 15 minutes; UI tests have not passed.' >&2
   exit 1
 fi
 boot_status=passed

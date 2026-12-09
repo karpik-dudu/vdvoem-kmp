@@ -54,10 +54,11 @@ class SyncE2ETest {
                 "publish" -> {
                     val url = requireNotNull(arguments.getString("e2eUrl"))
                     val uri = URI(url)
-                    require(uri.scheme == "https" && uri.host?.endsWith(".trycloudflare.com") == true &&
+                    require(url.matches(Regex("https://(?:[a-z0-9]+(?:-[a-z0-9]+)*\\.trycloudflare\\.com|[a-z0-9]+\\.app\\.lhr\\.life)")) &&
+                        uri.scheme == "https" &&
                         uri.rawUserInfo == null && uri.port == -1 && uri.rawQuery == null &&
                         uri.rawFragment == null && uri.path.isNullOrEmpty()) {
-                        "Only a disposable Quick Tunnel root URL is allowed"
+                        "Only a disposable Cloudflare or localhost.run root HTTPS URL is allowed"
                     }
                     check(!report.exists()) { "This marker was already used; inspect its evidence before retrying" }
                     if (arguments.getString("e2eResumeCreatedPair") == "true") {

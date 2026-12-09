@@ -8,6 +8,14 @@ on:
         type: number
         required: true
         default: 60
+      tunnel_provider:
+        description: 'Провайдер туннеля без автоматического переключения'
+        type: choice
+        required: true
+        default: cloudflare
+        options:
+          - cloudflare
+          - localhost_run
 
 permissions:
   contents: read
@@ -40,6 +48,7 @@ jobs:
       ADMIN_TOKEN: ''
       VDVOEM_TEST_DATABASE: '1'
       BACKEND_E2E_LIFETIME_MINUTES: ${{ inputs.lifetime_minutes }}
+      BACKEND_E2E_TUNNEL_PROVIDER: ${{ inputs.tunnel_provider || 'cloudflare' }}
     steps:
       - name: Reserve time for teardown
         # Independent process deadlines leave five minutes before the job limit.
@@ -51,11 +60,13 @@ jobs:
           java-version: '21'
       - name: Validate E2E shell syntax
         run: bash -n scripts/ci/backend-e2e.sh
+      - name: Test localhost.run registration parsing
+        run: python3 scripts/ci/test_localhost_run_endpoint.py
       - uses: gradle/actions/setup-gradle@v4
       - name: Server tests and distribution
         timeout-minutes: 25
         run: bash server/gradlew -p server test installDist --console=plain --stacktrace --max-workers=2
-      - name: Start disposable server and Quick Tunnel, verify public readiness
+      - name: Start disposable server and selected tunnel, verify public readiness
         timeout-minutes: 10
         run: bash scripts/ci/backend-e2e.sh start
       # Upload while the endpoint is live; a macOS job can download it by run ID.

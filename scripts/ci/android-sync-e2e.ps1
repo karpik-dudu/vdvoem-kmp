@@ -14,12 +14,13 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$disposableUrlPattern = '\Ahttps://(?:[a-z0-9]+(?:-[a-z0-9]+)*\.trycloudflare\.com|[a-z0-9]+\.app\.lhr\.life)\z'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '../..')).Path
 $evidenceDir = Join-Path $repoRoot "build/kmp/sync-e2e-$Marker"
 New-Item -ItemType Directory -Force -Path $evidenceDir | Out-Null
 
-if ($Phase -eq 'publish' -and $BackendUrl -notmatch '^https://[a-z0-9-]+\.trycloudflare\.com$') {
-    throw 'publish requires the disposable Quick Tunnel root HTTPS URL'
+if ($Phase -eq 'publish' -and $BackendUrl -cnotmatch $disposableUrlPattern) {
+    throw 'publish requires the disposable Cloudflare or localhost.run root HTTPS URL'
 }
 if ($ResumeCreatedPair -and $Phase -ne 'publish') { throw 'ResumeCreatedPair is only valid for publish' }
 
@@ -29,7 +30,7 @@ if ($Phase -eq 'persisted') {
     $storedReport = & $Adb -s $DeviceId shell run-as app.vdvoem.kmpqa cat "files/ci/sync-e2e-$Marker.json"
     if ($LASTEXITCODE -ne 0) { throw 'Could not read existing E2E endpoint' }
     $storedEvidence = ($storedReport -join "`n") | ConvertFrom-Json
-    if ($storedEvidence.backend -notmatch '^https://[a-z0-9-]+\.trycloudflare\.com$') {
+    if ($storedEvidence.backend -cnotmatch $disposableUrlPattern) {
         throw 'Unexpected endpoint in E2E evidence'
     }
     $backendResponded = $false
@@ -37,7 +38,7 @@ if ($Phase -eq 'persisted') {
         $health = Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 -Uri "$($storedEvidence.backend)/health"
         $backendResponded = $health.StatusCode -eq 200
     } catch {
-        # Stopped Quick Tunnel returns an HTTP error or refuses the connection.
+        # A stopped disposable tunnel returns an HTTP error or refuses the connection.
     }
     if ($backendResponded) { throw 'Stop the disposable backend before the persisted phase' }
     'Backend unavailable before cold relaunch' | Out-File -Encoding utf8 (Join-Path $evidenceDir 'android-offline-precondition.txt')

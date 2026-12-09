@@ -9,7 +9,7 @@ on:
         required: true
         default: true
       backend_url:
-        description: 'Одноразовый HTTPS Quick Tunnel (*.trycloudflare.com) Android-пары; без production'
+        description: 'Одноразовый HTTPS endpoint Android-пары: *.trycloudflare.com или *.app.lhr.life; без production'
         type: string
         required: true
       invite_code:

@@ -9,6 +9,8 @@ public="$output/public"
 cloudflared_version='2026.12.0'
 cloudflared_size='40420102'
 cloudflared_sha256='55a73f40dfac9bee4a3bde83d8e8ff9364ba35816c4921adca949dc4fb9ba3ef'
+tunnel_provider="${BACKEND_E2E_TUNNEL_PROVIDER:-cloudflare}"
+localhost_run_fingerprint='SHA256:pG6qrBxubYfWa1Zadu/V0NUgjEDiBds/7e2xzte/QNM'
 
 fail() {
   echo "Backend E2E: $*" >&2
@@ -65,16 +67,27 @@ check_environment() {
   local remaining
   remaining=$((BACKEND_E2E_JOB_DEADLINE - $(date +%s)))
   (( remaining > 0 && remaining <= 85 * 60 )) || fail 'job deadline has expired or exceeds 85 minutes.'
+  case "$tunnel_provider" in
+    cloudflare|localhost_run) ;;
+    *) fail 'tunnel provider must be cloudflare or localhost_run.' ;;
+  esac
+}
+
+verify_tunnel_registration() {
+  [[ "$tunnel_provider" == localhost_run ]] || return 0
+  python3 scripts/ci/localhost_run_endpoint.py "$private/tunnel.log" --expected-url "$1" > /dev/null ||
+    fail 'localhost.run registration is unavailable, invalid or changed; stopping the endpoint.'
 }
 
 wait_for_health() {
   local url="$1" phase="$2" attempt http_status curl_status max_attempts=30
-  # A newly provisioned Quick Tunnel may need time to become resolvable.
+  # A newly provisioned tunnel may need time to become resolvable.
   if [[ "$phase" == public ]]; then max_attempts=60; fi
   for ((attempt = 1; attempt <= max_attempts; attempt++)); do
     process_alive server || fail 'server exited before readiness.'
     if [[ "$phase" == public ]]; then
       process_alive tunnel || fail 'tunnel exited before readiness.'
+      verify_tunnel_registration "$url"
     fi
     # Each request and the number of attempts are bounded; bodies stay private.
     curl_status=0
@@ -84,6 +97,7 @@ wait_for_health() {
     if [[ "$curl_status" -eq 0 ]]; then
       if python3 -c 'import json, sys; sys.exit(json.load(open(sys.argv[1]))["status"] != "ok")' \
         "$private/health.json" 2>/dev/null; then
+        if [[ "$phase" == public ]]; then verify_tunnel_registration "$url"; fi
         echo "Backend E2E: $phase health ready."
         return
       fi
@@ -121,18 +135,41 @@ start_endpoint() {
 
   local binary="$private/cloudflared" local_url='http://127.0.0.1:18080'
   local remaining attempt endpoint_url='' expires_epoch
-  curl --disable --fail --silent --show-error --location --proto '=https' \
-    --proto-redir '=https' --retry 2 --retry-delay 2 --retry-max-time 120 \
-    --connect-timeout 10 --max-time 60 --output "$binary" \
-    "https://github.com/cloudflare/cloudflared/releases/download/$cloudflared_version/cloudflared-linux-amd64"
-  [[ "$(stat -c %s "$binary")" == "$cloudflared_size" ]] || fail 'cloudflared size mismatch.'
-  printf '%s  %s\n' "$cloudflared_sha256" "$binary" | sha256sum --check --status ||
-    fail 'cloudflared SHA-256 mismatch.'
-  chmod 700 "$binary"
-  echo "Backend E2E: cloudflared $cloudflared_version verified."
+  case "$tunnel_provider" in
+    cloudflare)
+      curl --disable --fail --silent --show-error --location --proto '=https' \
+        --proto-redir '=https' --retry 2 --retry-delay 2 --retry-max-time 120 \
+        --connect-timeout 10 --max-time 60 --output "$binary" \
+        "https://github.com/cloudflare/cloudflared/releases/download/$cloudflared_version/cloudflared-linux-amd64"
+      [[ "$(stat -c %s "$binary")" == "$cloudflared_size" ]] || fail 'cloudflared size mismatch.'
+      printf '%s  %s\n' "$cloudflared_sha256" "$binary" | sha256sum --check --status ||
+        fail 'cloudflared SHA-256 mismatch.'
+      chmod 700 "$binary"
+      echo "Backend E2E: cloudflared $cloudflared_version verified."
+      ;;
+    localhost_run)
+      # Trust only the ED25519 key pinned from localhost.run's HTTPS security docs.
+      # Scanned keys, SSH diagnostics and source IPs remain in the private directory.
+      timeout --signal=TERM --kill-after=5s 20s \
+        ssh-keyscan -T 10 -t ed25519 localhost.run \
+        > "$private/known_hosts" 2> "$private/ssh-keyscan.log" ||
+        fail 'localhost.run SSH host key scan failed.'
+      ssh-keygen -lf "$private/known_hosts" -E sha256 \
+        > "$private/host-fingerprints" 2>> "$private/ssh-keyscan.log" ||
+        fail 'localhost.run SSH host key could not be read.'
+      local bits fingerprint key_description key_count=0
+      while read -r bits fingerprint key_description; do
+        [[ "$bits" == 256 && "$fingerprint" == "$localhost_run_fingerprint" ]] ||
+          fail 'localhost.run SSH host key fingerprint mismatch.'
+        ((key_count += 1))
+      done < "$private/host-fingerprints"
+      (( key_count > 0 )) || fail 'localhost.run SSH host key is missing.'
+      echo 'Backend E2E: localhost.run ED25519 host key verified.'
+      ;;
+  esac
 
   remaining=$((BACKEND_E2E_JOB_DEADLINE - $(date +%s)))
-  (( remaining > 0 )) || fail 'job deadline expired during download.'
+  (( remaining > 0 )) || fail 'job deadline expired during tunnel preparation.'
   nohup setsid timeout --signal=TERM --kill-after=10s "${remaining}s" \
     server/build/install/vdvoem-server/bin/vdvoem-server \
     > "$private/server.log" 2>&1 < /dev/null &
@@ -141,11 +178,26 @@ start_endpoint() {
 
   remaining=$((BACKEND_E2E_JOB_DEADLINE - $(date +%s)))
   (( remaining > 0 )) || fail 'job deadline expired during server startup.'
-  nohup setsid timeout --signal=TERM --kill-after=10s "${remaining}s" \
-    "$binary" tunnel --no-autoupdate --protocol http2 --url "$local_url" \
-    --metrics 127.0.0.1:18081 \
-    > "$private/tunnel.log" 2>&1 < /dev/null &
-  echo "$!" > "$private/tunnel.pid"
+  case "$tunnel_provider" in
+    cloudflare)
+      nohup setsid timeout --signal=TERM --kill-after=10s "${remaining}s" \
+        "$binary" tunnel --no-autoupdate --protocol http2 --url "$local_url" \
+        --metrics 127.0.0.1:18081 \
+        > "$private/tunnel.log" 2>&1 < /dev/null &
+      echo "$!" > "$private/tunnel.pid"
+      ;;
+    localhost_run)
+      nohup setsid timeout --signal=TERM --kill-after=10s "${remaining}s" \
+        ssh -F /dev/null -T -o BatchMode=yes -o IdentitiesOnly=yes \
+        -o IdentityAgent=none -o IdentityFile=none -o StrictHostKeyChecking=yes \
+        -o "UserKnownHostsFile=$private/known_hosts" -o GlobalKnownHostsFile=/dev/null \
+        -o HostKeyAlgorithms=ssh-ed25519 -o ExitOnForwardFailure=yes \
+        -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=3 \
+        -R 80:127.0.0.1:18080 nokey@localhost.run -- --output json \
+        > "$private/tunnel.log" 2>&1 < /dev/null &
+      echo "$!" > "$private/tunnel.pid"
+      ;;
+  esac
   for attempt in {1..45}; do
     process_alive server || fail 'server exited while starting the tunnel.'
     if ! process_alive tunnel; then
@@ -153,16 +205,27 @@ start_endpoint() {
       read -r tunnel_pid < "$private/tunnel.pid"
       wait "$tunnel_pid" || tunnel_exit=$?
       echo "Backend E2E: tunnel exit_code=$tunnel_exit."
-      python3 scripts/ci/classify-tunnel-failure.py "$private/tunnel.log"
+      if [[ "$tunnel_provider" == cloudflare ]]; then
+        python3 scripts/ci/classify-tunnel-failure.py "$private/tunnel.log"
+      fi
       fail 'tunnel exited before reporting its URL.'
     fi
-    endpoint_url="$(grep -Eo 'https://[a-z0-9]+(-[a-z0-9]+)*\.trycloudflare\.com' \
-      "$private/tunnel.log" | head -n 1 || true)"
+    case "$tunnel_provider" in
+      cloudflare)
+        endpoint_url="$(grep -Eo 'https://[a-z0-9]+(-[a-z0-9]+)*\.trycloudflare\.com' \
+          "$private/tunnel.log" | head -n 1 || true)"
+        ;;
+      localhost_run)
+        endpoint_url="$(python3 scripts/ci/localhost_run_endpoint.py "$private/tunnel.log")" ||
+          fail 'localhost.run did not report a stable, allowed registration.'
+        ;;
+    esac
     [[ -z "$endpoint_url" ]] || break
     sleep 2
   done
-  [[ -n "$endpoint_url" ]] || fail 'Quick Tunnel URL not found within 45 attempts.'
-  echo "Backend E2E: probing assigned Quick Tunnel: $endpoint_url"
+  [[ -n "$endpoint_url" ]] || fail 'tunnel URL not found within 45 attempts.'
+  printf '%s\n' "$endpoint_url" > "$private/endpoint-url"
+  echo "Backend E2E: probing assigned $tunnel_provider tunnel: $endpoint_url"
   wait_for_health "$endpoint_url" public
 
   expires_epoch=$(( $(date +%s) + BACKEND_E2E_LIFETIME_MINUTES * 60 ))
@@ -172,14 +235,14 @@ start_endpoint() {
   (( expires_epoch > $(date +%s) )) || fail 'no lifetime remains after readiness.'
   echo "$expires_epoch" > "$private/expires-epoch"
   # Explicit whitelist: credentials, identities and raw logs never enter artifacts.
-  python3 - "$endpoint_url" "$expires_epoch" "$public/endpoint.json" <<'PY'
+  python3 - "$endpoint_url" "$expires_epoch" "$public/endpoint.json" "$tunnel_provider" <<'PY'
 import json
 import os
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-base_url, expires_epoch, destination = sys.argv[1:]
+base_url, expires_epoch, destination, tunnel_provider = sys.argv[1:]
 iso = lambda value: datetime.fromtimestamp(value, timezone.utc).isoformat().replace("+00:00", "Z")
 endpoint = {
     "schemaVersion": 1,
@@ -188,6 +251,7 @@ endpoint = {
     "readyAt": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
     "expiresAt": iso(int(expires_epoch)),
     "disposable": True,
+    "tunnelProvider": tunnel_provider,
     "runId": os.environ["GITHUB_RUN_ID"],
     "runAttempt": os.environ["GITHUB_RUN_ATTEMPT"],
     "commit": os.environ["GITHUB_SHA"],
@@ -207,16 +271,21 @@ wait_for_expiry() {
   trap stop_processes EXIT
   trap 'exit 130' INT
   trap 'exit 143' TERM
-  local expires_epoch now pause
+  local expires_epoch now pause endpoint_url
   read -r expires_epoch < "$private/expires-epoch"
   [[ "$expires_epoch" =~ ^[1-9][0-9]{9}$ ]] || fail 'invalid endpoint deadline.'
   (( expires_epoch <= BACKEND_E2E_JOB_DEADLINE )) || fail 'endpoint exceeds job deadline.'
+  if [[ "$tunnel_provider" == localhost_run ]]; then
+    read -r endpoint_url < "$private/endpoint-url" || fail 'missing initial localhost.run endpoint.'
+    verify_tunnel_registration "$endpoint_url"
+  fi
   echo 'Backend E2E: waiting for the bounded endpoint lifetime; cancel the run to stop early.'
   while true; do
     now="$(date +%s)"
     (( now < expires_epoch )) || break
     process_alive server || fail 'server exited during endpoint lifetime.'
     process_alive tunnel || fail 'tunnel exited during endpoint lifetime.'
+    if [[ "$tunnel_provider" == localhost_run ]]; then verify_tunnel_registration "$endpoint_url"; fi
     pause=$((expires_epoch - now))
     (( pause <= 15 )) || pause=15
     sleep "$pause"

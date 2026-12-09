@@ -3,6 +3,29 @@
 Живой файл: сюда пишем решения, найденные подводные камни и следующие шаги.
 Продуктовые требования — в [ROADMAP.md](ROADMAP.md).
 
+## 2026-12-09 — повтор navigation regression и резервный туннель
+
+- Run `48282695184`, commit `1ad597f`: повтор полного Intel Simulator smoke
+  без четырёх swipeDown перед нажатием уже видимой строки на свежем More.
+  Основание: `48239632909` нажал Y471 при frame Y442–500, но та же AX-кнопка
+  в итоговом дереве уже была Y401–459. Запись осталась на More. Это гипотеза
+  overscroll/stale geometry; до keyboard/invite assertions тест не дошёл.
+- localhost.run проверен ограниченным20s SSH-probe без аккаунта/ключей:
+  получен registration event с доменом `*.app.lhr.life`, процесс закрыт.
+  ED25519 fingerprint совпал с HTTPS-документацией провайдера:
+  `SHA256:pG6qrBxubYfWa1Zadu/V0NUgjEDiBds/7e2xzte/QNM`.
+  Источники: https://localhost.run/docs/cli и /docs/security.
+  Это проверка выдачи URL, не readiness backend и не cross-platform PASS.
+- Готовится явный CI provider `localhost_run` вместо недоступного Quick Tunnel;
+  Cloudflare остаётся default. Consumer guards принимают только HTTPS root URL
+  `*.trycloudflare.com` либо generated `[a-z0-9]+.app.lhr.life`; credentials,
+  порты, пути, query, fragment и production не разрешены. Проверены18 URL cases
+  по regex четырёх consumer-реализаций; runtime сборка/обмен ещё требуются.
+- `:app:assembleKmpQaDebugAndroidTest -PkmpQa=true --offline` PASS (1m15s),
+  новый instrumentation APK установлен на Samsung QA. Дополнительно PowerShell
+  runtime URL guard8/8 PASS. `files/ci` в QA отсутствует после прежней очистки;
+  synthetic exchange fixtures в этой попытке не создавались.
+
 ## 2026-12-09 — iOS runtime после исправления подписи
 
 - Финальная попытка iOS E2E `48199438118` завершилась FAIL до XCTest assertions:
