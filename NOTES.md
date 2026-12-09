@@ -43,7 +43,12 @@
   Simulator data migration не завершилась за600s; ни один XCTest не запускался.
 - Увеличен только bounded Simulator `bootstatus` wait600→900s после нескольких
   наблюдений медленной системной migration; новый тест не запускается, пока boot
-  не завершится. Требуется повторный smoke, результат ещё не известен.
+  не завершится. Повторный smoke `48239632909` на `9749d3d` выполняется.
+- После паузы больше часа отправлена одна новая попытка disposable backend
+  `48239691286`, срок80min: local health PASS, Quick Tunnel опять HTTP429 до
+  URL. Orchestration `attempt-f-backend-48239691286.log` завершился до Android
+  publish; новые fixtures/пара не созданы, marker `kmp-20261209-f` не использован.
+  Дальнейшие автоматические повторы создания туннеля остановлены.
 - Итоговый root Android `testDebugUnitTest :app:assembleDebug --offline`:
   248/248 XML, 0 failures/errors/skipped, APK42,439,396 bytes; свежие module
   test-root исправления опубликованы в validation snapshot `8fb0718`.
