@@ -310,7 +310,13 @@ final class SyncE2ETests: XCTestCase {
 
     private func openConnection(_ application: XCUIApplication) {
         tap(application, "More")
-        scrollToTop(application)
+        // Avoid overscrolling a fresh More screen: only reveal the row when it
+        // is actually outside the viewport (the smoke regression covers this).
+        let connection = labeled(application, "Data sharing settings", contains: true)
+        for _ in 0..<4 {
+            if connection.exists && connection.isHittable { break }
+            application.swipeDown()
+        }
         tap(application, "Data sharing settings", contains: true)
     }
 
