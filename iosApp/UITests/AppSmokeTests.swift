@@ -111,7 +111,7 @@ final class AppSmokeTests: XCTestCase {
 
         let keyboard = application.keyboards.firstMatch
         XCTAssertTrue(keyboard.waitForExistence(timeout: 10))
-        keyboard.swipeDown()
+        action(application, "New couple").tap()
         let keyboardHidden = expectation(
             for: NSPredicate(format: "exists == false"), evaluatedWith: keyboard
         )
@@ -360,8 +360,12 @@ final class SyncE2ETests: XCTestCase {
 
     private func reveal(_ element: XCUIElement, in application: XCUIApplication) {
         if application.keyboards.firstMatch.exists {
-            let keyboard = application.keyboards.firstMatch
-            keyboard.swipeDown()
+            let formHeading = labeled(application, "New couple")
+            if formHeading.exists && formHeading.isHittable {
+                formHeading.tap()
+            } else {
+                application.keyboards.firstMatch.swipeDown()
+            }
             waitUntil("The keyboard must dismiss before scrolling the shared form", timeout: 10) {
                 !application.keyboards.firstMatch.exists
             }

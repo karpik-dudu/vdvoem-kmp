@@ -5,6 +5,15 @@
 
 ## 2026-12-09 — повтор navigation regression и резервный туннель
 
+- `48282695184`: переход без swipeDown PASS, четыре inputs найдены, URL введён;
+  test FAIL на keyboard dismissal: `keyboard.swipeDown()` не скрывает keyboard.
+  В общей форме добавлен clearFocus по unconsumed tap вне контролов; XCTest
+  нажимает видимый заголовок New couple и требует исчезновения keyboard.
+  Android compile `:composeApp:compileDebugKotlinAndroid --offline` PASS19s;
+  iOS runtime fix ещё не проверен.
+- Provider commit `96afd00`, backend `48286396526`: server/tests/start и public
+  health PASS, endpoint artifact получен, внешний `/health` HTTP200/status ok
+  с Windows. localhost.run готов для новой QA-пары; expiry12:18:06Z.
 - Run `48282695184`, commit `1ad597f`: повтор полного Intel Simulator smoke
   без четырёх swipeDown перед нажатием уже видимой строки на свежем More.
   Основание: `48239632909` нажал Y471 при frame Y442–500, но та же AX-кнопка
