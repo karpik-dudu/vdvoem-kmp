@@ -259,7 +259,18 @@ final class SyncE2ETests: XCTestCase {
         title.tap()
         dismissKeyboardIntroduction(in: application)
         title.typeText("B-" + marker)
-        tap(application, "Save")
+        // The editor is a modal AlertDialog: the generic reveal() background
+        // tap would hit outside the dialog and dismiss it before Save is
+        // located. Keep the dialog open and scroll only within its viewport.
+        let save = labeled(application, "Save")
+        for _ in 0..<8 {
+            if save.exists && save.isHittable { break }
+            application.swipeUp()
+        }
+        XCTAssertTrue(save.waitForExistence(timeout: 10), "The event editor must expose Save")
+        XCTAssertTrue(save.isEnabled, "Save must be enabled after entering the event title")
+        XCTAssertTrue(save.isHittable, "Save must remain reachable in the event editor")
+        save.tap()
         waitUntil("The calendar editor must close after saving", timeout: 15) {
             !title.exists
         }
