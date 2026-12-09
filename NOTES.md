@@ -17,9 +17,11 @@
 - Ограниченный повтор backend `48225651214` дал тот же подтверждённый HTTP429
   до URL; raw tunnel logs не опубликованы, endpoint отсутствует. Не отправлять
   дополнительные быстрые retry, пока rate limit не остынет.
-- Отправлен изолированный iOS Simulator smoke `48228098899` на Intel без
-  backend/credentials. Он проверит только XCTest startup/UI smoke на свежем
-  runner; не заменяет обмен Android↔iOS.
+- Изолированный iOS Simulator smoke `48228098899` завершился workflow FAIL:
+  первый light XCTest `testPairKeyboardThemesLargeTextAndRelaunch` прошёл1/1
+  (173s), затем xcodebuild не вернулся в установленный480s command bound и был
+  завершён; остальные appearance/Native tests не достигнуты. Runner startup
+  работает, но UI smoke неполный; обмен Android↔iOS это не подтверждает.
 - Диагностика UI: `ConnectPairScreen` помещает поля формы в общий
   `verticalScroll`; прежний XCTest делал 8 drag при открытой keyboard без
   сдвига invite TextView. Следующий тест теперь закрывает клавиатуру swipe-down,
@@ -27,11 +29,14 @@
   bounded swipe. Тест использует только `example.invalid` и не отправляет сеть;
   E2E `reveal()` использует такой же dismiss-before-scroll. Первичная сверка
   обнаружила, что smoke runner выбирает тесты явно; selector добавлен отдельным
-  commit `b5b9674`. Текущий smoke старый и не включает этот regression; нужен
-  следующий dispatch после его завершения.
+  commit `b5b9674`. Per-xcodebuild bound увеличен480→900s для post-test
+  finalization; новый smoke нужен для проверки regression и оставшихся сценариев.
 - Arm64 unsigned compile/link подтверждён двумя workflow success: `48199610739`
   (21m16s) и повтор `48203657497` (8m40s). Подпись, runtime, физический iPhone
   и Android↔iOS sync по-прежнему не подтверждены.
+- Arm64 run `48229638316` на commit `5514dfa` также завершился SUCCESS
+  (11m18s), включая unsigned app + WidgetKit compile/link. UI XCTest в этом
+  workflow не запускается.
 - Итоговый root Android `testDebugUnitTest :app:assembleDebug --offline`:
   248/248 XML, 0 failures/errors/skipped, APK42,439,396 bytes; свежие module
   test-root исправления опубликованы в validation snapshot `8fb0718`.

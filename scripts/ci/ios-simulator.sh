@@ -61,7 +61,10 @@ xcrun simctl status_bar "$simulator" override --time '9:41' --batteryState charg
 
 run_test() {
   local label="$1" selector="$2"
-  python3 scripts/ci/run-bounded.py --seconds 480 -- xcodebuild -project iosApp/Vdvoem.xcodeproj -scheme Vdvoem \
+  # Intel-hosted CoreSimulator can take several minutes to tear down the XCTest
+  # runner after a passing case. Bound each invocation, but leave enough time for
+  # test-result finalization beyond the individual case timeout.
+  python3 scripts/ci/run-bounded.py --seconds 900 -- xcodebuild -project iosApp/Vdvoem.xcodeproj -scheme Vdvoem \
     -configuration Debug -destination "id=$simulator" -derivedDataPath "$derived" \
     -resultBundlePath "$output/$label.xcresult" -parallel-testing-enabled NO \
     "-only-testing:$selector" CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES \
