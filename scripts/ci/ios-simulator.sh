@@ -47,12 +47,12 @@ fi
 
 ditto -c -k --sequesterRsrc --keepParent "$app" "$output/Vdvoem-$(uname -m)-simulator.zip"
 python3 scripts/ci/run-bounded.py --seconds 60 -- xcrun simctl boot "$simulator"
-if ! python3 scripts/ci/run-bounded.py --seconds 600 -- xcrun simctl bootstatus "$simulator" -b \
+if ! python3 scripts/ci/run-bounded.py --seconds 900 -- xcrun simctl bootstatus "$simulator" -b \
   2>&1 | tee "$output/simulator-boot.txt"; then
   python3 scripts/ci/run-bounded.py --seconds 30 -- xcrun simctl list devices --json \
     > "$output/simulator-devices.json" 2>&1 || true
   ps -axo pid,ppid,%cpu,%mem,etime,command > "$output/runner-processes.txt"
-  echo 'Simulator did not boot within 10 minutes; UI tests have not passed.' >&2
+  echo 'Simulator did not boot within 15 minutes; UI tests have not passed.' >&2
   exit 1
 fi
 xcrun simctl ui "$simulator" appearance light

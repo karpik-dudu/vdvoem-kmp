@@ -39,8 +39,11 @@
   workflow не запускается.
 - После исправления CI selector и timeout отправлен полный iOS Simulator run
   `48232286420` на `3b31fbb`: явный pair-form regression, 900s bound на каждый
-  xcodebuild test, без backend credentials. Ожидается результат; предыдущий
-  run доказал только один light XCTest case и workflow timeout.
+  xcodebuild test, без backend credentials. Xcode build/signing прошли, но
+  Simulator data migration не завершилась за600s; ни один XCTest не запускался.
+- Увеличен только bounded Simulator `bootstatus` wait600→900s после нескольких
+  наблюдений медленной системной migration; новый тест не запускается, пока boot
+  не завершится. Требуется повторный smoke, результат ещё не известен.
 - Итоговый root Android `testDebugUnitTest :app:assembleDebug --offline`:
   248/248 XML, 0 failures/errors/skipped, APK42,439,396 bytes; свежие module
   test-root исправления опубликованы в validation snapshot `8fb0718`.
