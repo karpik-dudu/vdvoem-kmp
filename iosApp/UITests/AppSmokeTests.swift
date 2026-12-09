@@ -304,15 +304,18 @@ final class SyncE2ETests: XCTestCase {
         assertEvent("B-" + marker, in: application)
         attachExchangeScreen("sync-e2e-02-after-exchange")
         application.terminate()
-        application.launch()
-        XCTAssertTrue(labeled(application, "Home").waitForExistence(timeout: 30))
-        openConnection(application)
-        XCTAssertTrue(labeled(application, "Couple connected").waitForExistence(timeout: 20),
+        XCTAssertEqual(application.state, .notRunning)
+        let relaunchedApplication = XCUIApplication()
+        relaunchedApplication.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        relaunchedApplication.launch()
+        XCTAssertTrue(labeled(relaunchedApplication, "Home").waitForExistence(timeout: 30))
+        openConnection(relaunchedApplication)
+        XCTAssertTrue(labeled(relaunchedApplication, "Couple connected").waitForExistence(timeout: 20),
                       "The joined pair must survive process relaunch")
         checkpoint("ios_pair_connection_visible_after_process_relaunch")
-        openCalendar(application)
-        assertEvent("A-" + marker, in: application)
-        assertEvent("B-" + marker, in: application)
+        openCalendar(relaunchedApplication)
+        assertEvent("A-" + marker, in: relaunchedApplication)
+        assertEvent("B-" + marker, in: relaunchedApplication)
         attachExchangeScreen("sync-e2e-03-after-process-relaunch")
         checkpoint("both_events_visible_after_process_relaunch")
         // The separate Android peer still has to sync and assert B-<marker>.
