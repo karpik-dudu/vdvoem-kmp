@@ -13,12 +13,13 @@
   текст, keyboard editor и сохранение после relaunch. При maximal text отмечены
   неудачные переносы подписей нижних вкладок.
 - iOS E2E `48192672725`: simulator setup PASS, XCTest FAIL до join; 8 drag
-  оставили invite TextView на y801. Следующий однофакторный тест меняет только
-  x-offset жеста с3% на6%. Android receive/privacy/cross-platform persistence
-  не подтверждены.
+  оставили invite TextView на y801. Проверка только x-offset с3% на6%
+  запущена как `48199438118`; Android receive/privacy/cross-platform persistence
+  пока не подтверждены.
 - Добавлен ручной iOS arm64 unsigned build workflow с bounded xcodebuild и
   проверкой iOS-device Mach-O у app/WidgetKit, Compose resources. CI не запущен;
-  signing, runtime и physical iPhone не заявляются.
+  signing, runtime и physical iPhone не заявляются. Push-trigger действует только
+  на validation branch; `48199610739` в работе.
 
 ## 2026-12-08 — продолжение проверки iOS
 
