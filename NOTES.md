@@ -14,6 +14,12 @@
 - Свежий backend run `48208222359`: серверные tests/installDist и local health
   прошли, но Quick Tunnel отказал HTTP429/rate-limited до публикации endpoint.
   Новая QA-пара и повтор E2E не запускались; прежний disposable endpoint истёк.
+- Ограниченный повтор backend `48225651214` дал тот же подтверждённый HTTP429
+  до URL; raw tunnel logs не опубликованы, endpoint отсутствует. Не отправлять
+  дополнительные быстрые retry, пока rate limit не остынет.
+- Отправлен изолированный iOS Simulator smoke `48228098899` на Intel без
+  backend/credentials. Он проверит только XCTest startup/UI smoke на свежем
+  runner; не заменяет обмен Android↔iOS.
 - Arm64 unsigned compile/link подтверждён двумя workflow success: `48199610739`
   (21m16s) и повтор `48203657497` (8m40s). Подпись, runtime, физический iPhone
   и Android↔iOS sync по-прежнему не подтверждены.
