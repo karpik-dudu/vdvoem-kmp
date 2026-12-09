@@ -308,6 +308,30 @@ final class SyncE2ETests: XCTestCase {
         // These milestones deliberately do not claim that reverse receipt.
     }
 
+    func testEventsSurviveColdLaunchWithoutBackend() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["SYNC_E2E_ENABLED"] == "1",
+              environment["SYNC_E2E_OFFLINE_CONFIRMED"] == "1" else {
+            throw XCTSkip("Run on the joined simulator after the disposable backend has stopped")
+        }
+        let marker = try XCTUnwrap(environment["SYNC_E2E_MARKER"])
+        XCTAssertNotNil(marker.range(of: "^[A-Za-z0-9-]{1,48}$", options: .regularExpression))
+        let application = XCUIApplication()
+        application.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        application.terminate()
+        application.launch()
+        XCTAssertTrue(labeled(application, "Home").waitForExistence(timeout: 30))
+        openConnection(application)
+        XCTAssertTrue(labeled(application, "Couple connected").waitForExistence(timeout: 20),
+                      "The saved pair must remain configured while the backend is unavailable")
+        openCalendar(application)
+        assertEvent("A-" + marker, in: application)
+        assertEvent("B-" + marker, in: application)
+        attachExchangeScreen("sync-e2e-04-offline-cold-launch")
+        checkpoint("both_events_visible_after_offline_cold_launch")
+        application.terminate()
+    }
+
     private func openConnection(_ application: XCUIApplication) {
         tap(application, "More")
         // Avoid overscrolling a fresh More screen: only reveal the row when it
@@ -367,7 +391,12 @@ final class SyncE2ETests: XCTestCase {
     private func reveal(_ element: XCUIElement, in application: XCUIApplication) {
         if application.keyboards.firstMatch.exists {
             let formHeading = labeled(application, "New couple")
-            if formHeading.exists && formHeading.isHittable {
+            // Compose exposes the app-bar title while the keyboard is present,
+            // but XCTest may report it as not hittable because the keyboard
+            // overlaps its accessibility frame. The same tap is proven by the
+            // dedicated keyboard regression test; do not fall back to the
+            // unreliable keyboard swipe in this case.
+            if formHeading.exists {
                 formHeading.tap()
             } else {
                 application.keyboards.firstMatch.swipeDown()
