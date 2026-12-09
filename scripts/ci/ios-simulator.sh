@@ -61,6 +61,7 @@ xcrun simctl status_bar "$simulator" override --time '9:41' --batteryState charg
 
 run_test() {
   local label="$1" selector="$2"
+  local result=0
   # Intel-hosted CoreSimulator can take several minutes to tear down the XCTest
   # runner after a passing case. Bound each invocation, but leave enough time for
   # test-result finalization beyond the individual case timeout.
@@ -69,10 +70,11 @@ run_test() {
     -resultBundlePath "$output/$label.xcresult" -parallel-testing-enabled NO \
     "-only-testing:$selector" CODE_SIGN_IDENTITY=- CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=YES \
     ENTITLEMENTS_REQUIRED=YES CODE_SIGN_INJECT_BASE_ENTITLEMENTS=YES \
-    test-without-building 2>&1 | tee "$output/$label.txt"
+    test-without-building 2>&1 | tee "$output/$label.txt" || result=$?
   xcrun xcresulttool export attachments --path "$output/$label.xcresult" \
     --output-path "$output/$label-attachments" || true
-  xcrun simctl io "$simulator" screenshot "$output/$label.png"
+  xcrun simctl io "$simulator" screenshot "$output/$label.png" || true
+  return "$result"
 }
 run_test pair-form VdvoemUITests/AppSmokeTests/testJoinInviteFieldAfterDismissingKeyboard
 run_test light VdvoemUITests/AppSmokeTests/testPairKeyboardThemesLargeTextAndRelaunch

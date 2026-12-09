@@ -89,11 +89,20 @@ final class AppSmokeTests: XCTestCase {
         assertHome(application)
 
         action(application, "More").tap()
-        for _ in 0..<4 { application.swipeDown() }
+        // A fresh More screen already shows the connection row. Swiping down at
+        // its top starts Compose overscroll; XCTest can then tap stale bounds.
         action(application, "Data sharing settings", contains: true).tap()
 
         let inputs = sharedTextInputs(in: application)
-        XCTAssertTrue(inputs.firstMatch.waitForExistence(timeout: 10))
+        let formVisible = inputs.firstMatch.waitForExistence(timeout: 10)
+        attachScreen("pair-form-after-navigation")
+        if !formVisible {
+            let hierarchy = XCTAttachment(string: application.debugDescription)
+            hierarchy.name = "pair-form-navigation-hierarchy"
+            hierarchy.lifetime = .keepAlways
+            add(hierarchy)
+        }
+        XCTAssertTrue(formVisible, "The connection row must open the shared pair form")
         XCTAssertEqual(inputs.count, 4, "The unconnected pair form exposes four shared inputs")
         let server = inputs.element(boundBy: 0)
         server.tap()

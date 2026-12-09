@@ -43,7 +43,14 @@
   Simulator data migration не завершилась за600s; ни один XCTest не запускался.
 - Увеличен только bounded Simulator `bootstatus` wait600→900s после нескольких
   наблюдений медленной системной migration; новый тест не запускается, пока boot
-  не завершится. Повторный smoke `48239632909` на `9749d3d` выполняется.
+  не завершится. Повторный smoke `48239632909` на `9749d3d` дошёл до XCTest:
+  build/signing/boot PASS, тест FAIL на line96, полей формы после tap не найдено.
+- Разбор `48239632909`: downloaded xcresult, просмотрена встроенная MOV-запись.
+  После tap остаётся More. AX frame строки Y442–500, activation point Y430:
+  возможен stale hit target при overscroll после четырёх swipeDown. Удалены
+  только эти жесты из fresh-screen regression; добавлен screenshot/hierarchy
+  перед assertion. CI экспортирует вложения даже при failure test command,
+  сохраняя исходный exit code. Keyboard-dismissal fix ещё не подтверждён.
 - После паузы больше часа отправлена одна новая попытка disposable backend
   `48239691286`, срок80min: local health PASS, Quick Tunnel опять HTTP429 до
   URL. Orchestration `attempt-f-backend-48239691286.log` завершился до Android
