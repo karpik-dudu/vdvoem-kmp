@@ -436,7 +436,17 @@ final class SyncE2ETests: XCTestCase {
         for _ in 0..<8 {
             if element.exists && element.isHittable { return }
             if element.exists {
-                print("SYNC_E2E_SCROLL target_y=\(element.frame.minY)")
+                let targetY = element.frame.minY
+                print("SYNC_E2E_SCROLL target_y=\(targetY)")
+                // After a relaunch Compose can restore the calendar list below
+                // the first event. If the target is above the viewport, swipe
+                // down to reveal it; otherwise swipe up toward a lower target.
+                if targetY < 0 {
+                    application.swipeDown()
+                } else {
+                    application.swipeUp()
+                }
+                continue
             }
             application.swipeUp()
         }
