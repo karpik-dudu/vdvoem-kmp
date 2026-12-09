@@ -200,6 +200,7 @@ backup v1, legacy-дневник, RU/EN и режимы оформления б�
 | Физический Android | PASS | Samsung SM-A226B, Android 13/API 33, `app.vdvoem.kmpqa`: 3/3 теста, темы, крупный текст, IME, поворот, relaunch, legacy Room v13 с/без identity и сохранение synthetic pair; production-пакет не затронут |
 | Физический iPhone / TestFlight | Не проверено | Нужны Apple Team/provisioning и отдельный запуск; публикация не выполнялась |
 | Android↔iOS exchange | Не подтверждён | Android publish `kmp-20261209-e` PASS1/1 на временном backend, который впоследствии истёк. iOS `48189254752` не достиг XCTest из-за simctl timeout90s; `48192672725` дошёл до XCTest, но не прокрутил форму приглашения; в `48199438118` runner получил SIGKILL при bootstrap до test assertions. Backend runs `48208222359` и `48225651214` оба не выдали tunnel URL из-за HTTP429 rate limit. Изолированный Simulator smoke `48228098899` выполняется; Android receive, iOS privacy fixtures и offline persistence не запускались |
+| iOS pair-form keyboard dismissal | IMPLEMENTED, NOT YET RUN | Добавлен offline regression XCTest для достижимости invite field после закрытия клавиатуры и штатной прокрутки; sync E2E `reveal()` теперь закрывает клавиатуру до попыток scroll. Доказательство PASS ожидает отдельного прогона на новом commit |
 
 Debug APK: `app/build/outputs/apk/debug/app-debug.apk`, SHA-256
 `8D204DA7F4843ED003E6549D4BD753BCC39F56B56E3FE16450B1F657CD535881`.

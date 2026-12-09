@@ -20,6 +20,13 @@
 - Отправлен изолированный iOS Simulator smoke `48228098899` на Intel без
   backend/credentials. Он проверит только XCTest startup/UI smoke на свежем
   runner; не заменяет обмен Android↔iOS.
+- Диагностика UI: `ConnectPairScreen` помещает поля формы в общий
+  `verticalScroll`; прежний XCTest делал 8 drag при открытой keyboard без
+  сдвига invite TextView. Следующий тест теперь закрывает клавиатуру swipe-down,
+  подтверждает её исчезновение, затем проверяет invite field после обычного
+  bounded swipe. Тест использует только `example.invalid` и не отправляет сеть;
+  E2E `reveal()` использует такой же dismiss-before-scroll. Изменение ещё не
+  проверено XCTest; отдельный прогон будет после публикации.
 - Arm64 unsigned compile/link подтверждён двумя workflow success: `48199610739`
   (21m16s) и повтор `48203657497` (8m40s). Подпись, runtime, физический iPhone
   и Android↔iOS sync по-прежнему не подтверждены.

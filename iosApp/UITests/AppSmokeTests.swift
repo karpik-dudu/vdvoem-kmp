@@ -82,6 +82,41 @@ final class AppSmokeTests: XCTestCase {
         attachScreen("system-appearance-and-text-size")
     }
 
+    func testJoinInviteFieldAfterDismissingKeyboard() {
+        let application = XCUIApplication()
+        application.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        application.launch()
+        assertHome(application)
+
+        action(application, "More").tap()
+        for _ in 0..<4 { application.swipeDown() }
+        action(application, "Data sharing settings", contains: true).tap()
+
+        let inputs = sharedTextInputs(in: application)
+        XCTAssertTrue(inputs.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertEqual(inputs.count, 4, "The unconnected pair form exposes four shared inputs")
+        let server = inputs.element(boundBy: 0)
+        server.tap()
+        dismissKeyboardIntroduction(in: application)
+        server.typeText("https://example.invalid")
+
+        let keyboard = application.keyboards.firstMatch
+        XCTAssertTrue(keyboard.waitForExistence(timeout: 10))
+        keyboard.swipeDown()
+        let keyboardHidden = expectation(
+            for: NSPredicate(format: "exists == false"), evaluatedWith: keyboard
+        )
+        wait(for: [keyboardHidden], timeout: 10)
+
+        let invite = inputs.element(boundBy: 3)
+        for _ in 0..<8 {
+            if invite.exists && invite.isHittable { break }
+            application.swipeUp()
+        }
+        XCTAssertTrue(invite.exists, "The invite input remains in the shared pair form")
+        XCTAssertTrue(invite.isHittable, "The invite input is reachable after dismissing the keyboard")
+    }
+
     private func replaceText(in field: XCUIElement, with value: String) {
         field.tap()
         dismissKeyboardIntroduction(in: XCUIApplication())
@@ -99,6 +134,20 @@ final class AppSmokeTests: XCTestCase {
         ).firstMatch
         XCTAssertTrue(home.waitForExistence(timeout: 30), "The shared Compose home is visible")
         assertFormattedResources(application)
+    }
+
+    private func action(
+        _ application: XCUIApplication,
+        _ title: String,
+        contains: Bool = false
+    ) -> XCUIElement {
+        let predicate = contains
+            ? NSPredicate(format: "label CONTAINS %@", title)
+            : NSPredicate(format: "label == %@ OR label BEGINSWITH %@ OR label BEGINSWITH %@",
+                          title, title + "\n", title + ", ")
+        let button = application.buttons.matching(predicate).firstMatch
+        if button.exists { return button }
+        return application.descendants(matching: .any).matching(predicate).firstMatch
     }
 
     private func assertFormattedResources(_ application: XCUIApplication) {
@@ -299,29 +348,19 @@ final class SyncE2ETests: XCTestCase {
     }
 
     private func reveal(_ element: XCUIElement, in application: XCUIApplication) {
+        if application.keyboards.firstMatch.exists {
+            let keyboard = application.keyboards.firstMatch
+            keyboard.swipeDown()
+            waitUntil("The keyboard must dismiss before scrolling the shared form", timeout: 10) {
+                !application.keyboards.firstMatch.exists
+            }
+        }
         for _ in 0..<8 {
             if element.exists && element.isHittable { return }
             if element.exists {
                 print("SYNC_E2E_SCROLL target_y=\(element.frame.minY)")
             }
-            if application.keyboards.firstMatch.exists {
-                // An application-wide swipe can begin on the keyboard, which
-                // consumes the gesture without scrolling the Compose form.
-                // Keep the whole drag between the header and keyboard top.
-                // Use the inner edge of the horizontal padding: avoid both the
-                // iOS edge-gesture region and the TextView's selection gesture.
-                let keyboardTop = application.keyboards.firstMatch.frame.minY
-                let top = application.frame.minY + application.frame.height * 0.18
-                let bottom = min(keyboardTop, application.frame.maxY) - 24
-                XCTAssertGreaterThan(bottom, top, "A visible form area must remain above the keyboard")
-                let origin = application.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
-                let x = application.frame.width * 0.06
-                origin.withOffset(CGVector(dx: x, dy: bottom - application.frame.minY))
-                    .press(forDuration: 0.1, thenDragTo: origin.withOffset(
-                        CGVector(dx: x, dy: top - application.frame.minY)))
-            } else {
-                application.swipeUp()
-            }
+            application.swipeUp()
         }
         XCTAssertTrue(element.waitForExistence(timeout: 10), "The shared UI element must exist")
         XCTAssertTrue(element.isHittable, "The shared UI element must be reachable after bounded scrolling")
