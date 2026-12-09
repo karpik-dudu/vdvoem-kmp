@@ -442,7 +442,12 @@ final class SyncE2ETests: XCTestCase {
     }
 
     private func scrollToTop(_ application: XCUIApplication) {
-        for _ in 0..<4 { application.swipeDown() }
+        let allSections = labeled(application, "All sections", contains: true)
+        if allSections.waitForExistence(timeout: 5) && allSections.isHittable { return }
+        for _ in 0..<4 {
+            if allSections.exists && allSections.isHittable { return }
+            application.swipeDown()
+        }
     }
 
     private func waitUntil(_ message: String, timeout: TimeInterval, condition: @escaping () -> Bool) {
