@@ -5,6 +5,21 @@
 
 ## 2026-12-09 — iOS runtime после исправления подписи
 
+- Финальная попытка iOS E2E `48199438118` завершилась FAIL до XCTest assertions:
+  после Xcode build/signing/resources/package и Simulator boot, test runner
+  получил SIGKILL при bootstrap (`Early unexpected exit; operation never
+  finished bootstrapping`), xcodebuild завершился после315s. `scope.json`:
+  snapshot не получен; join, privacy и Android receive не выполнялись. Поэтому
+  X-offset6% не был проверен по фактической прокрутке и не является исправлением.
+- Свежий backend run `48208222359`: серверные tests/installDist и local health
+  прошли, но Quick Tunnel отказал HTTP429/rate-limited до публикации endpoint.
+  Новая QA-пара и повтор E2E не запускались; прежний disposable endpoint истёк.
+- Arm64 unsigned compile/link подтверждён двумя workflow success: `48199610739`
+  (21m16s) и повтор `48203657497` (8m40s). Подпись, runtime, физический iPhone
+  и Android↔iOS sync по-прежнему не подтверждены.
+- Итоговый root Android `testDebugUnitTest :app:assembleDebug --offline`:
+  248/248 XML, 0 failures/errors/skipped, APK42,439,396 bytes; свежие module
+  test-root исправления опубликованы в validation snapshot `8fb0718`.
 - Продолжение после сжатия контекста: core/ui:testDebugUnitTest подтверждён
   по 4 XML — 25/25, failures/errors/skipped=0. Предыдущий общий Gradle запуск
   завершился FAIL именно на legacy app DashboardScreen, а не на этих тестах.
