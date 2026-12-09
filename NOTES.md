@@ -14,6 +14,37 @@
 - Provider commit `96afd00`, backend `48286396526`: server/tests/start и public
   health PASS, endpoint artifact получен, внешний `/health` HTTP200/status ok
   с Windows. localhost.run готов для новой QA-пары; expiry12:18:06Z.
+- Backend `48286396526` затем FAIL11:11:39Z: localhost.run сменил домен через
+  ~13min, registration guard обнаружил ротацию и остановил server+tunnel.
+  Не считать весь workflow PASS. Пара не создана: первый Android publish
+  не загрузил SyncE2ETest, повтор после repackage остановлен lifetime guard.
+  APK-проверка установила: class/dex существовали, но packaged APK класса не
+  содержал. Принудительные mergeProjectDex/package с file.encoding=COMPAT
+  дали BUILD SUCCESSFUL59s; в APK есть SyncE2ETest/classes4.dex, установлен.
+  Маркер `kmp-20261209-g` fixtures не создал. Для полного E2E нужен стабильный
+  disposable endpoint; localhost.run без аккаунта слишком рано меняет домен.
+- Smoke `48286942997` на `c1939c1` проверяет common focus-dismiss fix;
+  workflow SUCCESS, лог подтверждает остальные UI cases и Native BUILD SUCCESSFUL.
+  Artifact202MB скачивается для сверки XML и вложений. Production не используется.
+- iOS exchange `48297106736` дошёл до реального join-form interaction, но упал
+  до join: `reveal()` отбрасывал видимый app-bar title по `isHittable` и пробовал
+  неработающий keyboard swipe. Лог XCTest это подтверждает. Исправление `9fc60a7`
+  нажимает существующий заголовок; повтор на прежнем pair/marker запущен
+  `48303122977`. Android publish прошёл, receive ещё не запускался.
+- Уточнение по полному exchange.txt: первый heading tap после URL сработал;
+  invite поле прокручено и введено. Падает второе закрытие клавиатуры перед Join,
+  после прокрутки формы. Причину ещё проверяет повтор: heading мог уйти за viewport,
+  а не только иметь ложный isHittable. Не считать гипотезу окончательно доказанной.
+- Smoke `48286942997`: артефакт уже скачан и проверен, Native XML105/105,
+  XCTest5/5, 0 failures; снимки формы, обеих тем и крупного текста просмотрены.
+- Внешний `/health` для disposable `48296504672` вернул HTTP200 на момент
+  повторного dispatch; срок истечения endpoint в `13:17Z`, следить за ним.
+  iOS cold-offline пока NOT RUN; новый протокол той же Simulator session
+  разрабатывается, без принятия статуса PASS до Android receive и shutdown.
+- После нескольких часов паузы запущен Cloudflare backend `48296504672` с80min
+  lifetime. Orchestration attempt-h ждёт readiness и только затем публикует
+  новую Android-пару marker `kmp-20261209-h`; старые пары не возобновляются.
+  E2E openConnection в `99fe88c` прокручивает More только если строка за экраном.
 - Run `48282695184`, commit `1ad597f`: повтор полного Intel Simulator smoke
   без четырёх swipeDown перед нажатием уже видимой строки на свежем More.
   Основание: `48239632909` нажал Y471 при frame Y442–500, но та же AX-кнопка
