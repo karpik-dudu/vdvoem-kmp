@@ -316,14 +316,22 @@ final class SyncE2ETests: XCTestCase {
         }
         let marker = try XCTUnwrap(environment["SYNC_E2E_MARKER"])
         XCTAssertNotNil(marker.range(of: "^[A-Za-z0-9-]{1,48}$", options: .regularExpression))
+        let backend = try XCTUnwrap(environment["SYNC_E2E_BACKEND_URL"])
+        XCTAssertNotNil(backend.range(
+            of: "\\Ahttps://(?:[a-z0-9]+(?:-[a-z0-9]+)*\\.trycloudflare\\.com|[a-z0-9]+\\.app\\.lhr\\.life)\\z",
+            options: .regularExpression
+        ), "The saved pair must use the same disposable endpoint")
         let application = XCUIApplication()
         application.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         application.terminate()
+        XCTAssertEqual(application.state, .notRunning)
         application.launch()
         XCTAssertTrue(labeled(application, "Home").waitForExistence(timeout: 30))
         openConnection(application)
         XCTAssertTrue(labeled(application, "Couple connected").waitForExistence(timeout: 20),
                       "The saved pair must remain configured while the backend is unavailable")
+        XCTAssertTrue(labeled(application, backend, contains: true).exists,
+                      "The saved backend URL must survive the offline cold launch")
         openCalendar(application)
         assertEvent("A-" + marker, in: application)
         assertEvent("B-" + marker, in: application)
@@ -390,14 +398,18 @@ final class SyncE2ETests: XCTestCase {
 
     private func reveal(_ element: XCUIElement, in application: XCUIApplication) {
         if application.keyboards.firstMatch.exists {
-            let formHeading = labeled(application, "New couple")
-            // Compose exposes the app-bar title while the keyboard is present,
-            // but XCTest may report it as not hittable because the keyboard
-            // overlaps its accessibility frame. The same tap is proven by the
-            // dedicated keyboard regression test; do not fall back to the
-            // unreliable keyboard swipe in this case.
-            if formHeading.exists {
-                formHeading.tap()
+            // After the invite field is revealed, the form's first heading has
+            // scrolled away. Use whichever non-control section heading remains
+            // visible to deliver the tap to ConnectPairScreen's clearFocus
+            // background handler. Keyboard swipes are unreliable on iOS.
+            let headings = [
+                labeled(application, "New couple"),
+                labeled(application, "Join with a code")
+            ]
+            if let heading = headings.first(where: { $0.exists && $0.isHittable }) {
+                heading.tap()
+            } else if let heading = headings.first(where: { $0.exists }) {
+                heading.tap()
             } else {
                 application.keyboards.firstMatch.swipeDown()
             }
