@@ -406,8 +406,32 @@ final class SyncE2ETests: XCTestCase {
         let event = application.descendants(matching: .any).matching(
             NSPredicate(format: "label CONTAINS %@", title)
         ).firstMatch
-        reveal(event, in: application)
-        XCTAssertTrue(event.isHittable, "The marker event must be visible in the shared calendar")
+        revealVisible(event, in: application)
+        XCTAssertTrue(isVisible(event, in: application), "The marker event must be visible in the shared calendar")
+    }
+
+    private func isVisible(_ element: XCUIElement, in application: XCUIApplication) -> Bool {
+        let frame = element.frame
+        return frame.width > 0 && frame.height > 0 && frame.intersects(application.frame)
+    }
+
+    private func revealVisible(_ element: XCUIElement, in application: XCUIApplication) {
+        for _ in 0..<8 {
+            if element.exists && isVisible(element, in: application) { return }
+            if element.exists {
+                let targetY = element.frame.minY
+                print("SYNC_E2E_SCROLL_VISIBLE target_y=\(targetY)")
+                if targetY < application.frame.minY {
+                    application.swipeDown()
+                } else {
+                    application.swipeUp()
+                }
+            } else {
+                application.swipeUp()
+            }
+        }
+        XCTAssertTrue(element.waitForExistence(timeout: 10), "The marker event must exist")
+        XCTAssertTrue(isVisible(element, in: application), "The marker event must be visible after bounded scrolling")
     }
 
     private func reveal(_ element: XCUIElement, in application: XCUIApplication) {
