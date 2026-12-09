@@ -3,26 +3,244 @@
 Живой файл: сюда пишем решения, найденные подводные камни и следующие шаги.
 Продуктовые требования — в [ROADMAP.md](ROADMAP.md).
 
-## 2026-12-09 — валидация KMP
+## 2026-12-09 — iOS runtime после исправления подписи
 
-- Основное Android-дерево после исключения только legacy `DashboardScreen.kt`
-  на KotlinCompile: `:core:ui:testDebugUnitTest :app:assembleDebug` PASS;
-  core UI25/25, failures/errors/skipped0. Legacy файл, Android host, widgets
-  и services сохранены и собираются.
-- iOS smoke `48177959751`: Native105/105, XCTest4/4 PASS, обе темы, крупный
-  текст, keyboard editor и сохранение после relaunch. При maximal text отмечены
-  неудачные переносы подписей нижних вкладок.
-- iOS E2E `48192672725`: simulator setup PASS, XCTest FAIL до join; 8 drag
-  оставили invite TextView на y801. Проверка только x-offset с3% на6%
-  запущена как `48199438118`; Android receive/privacy/cross-platform persistence
-  пока не подтверждены.
-- Добавлен ручной iOS arm64 unsigned build workflow с bounded xcodebuild и
-  проверкой iOS-device Mach-O у app/WidgetKit, Compose resources. CI не запущен;
-  signing, runtime и physical iPhone не заявляются. Push-trigger действует только
-  на validation branch; `48199610739` в работе.
+- Продолжение после сжатия контекста: core/ui:testDebugUnitTest подтверждён
+  по 4 XML — 25/25, failures/errors/skipped=0. Предыдущий общий Gradle запуск
+  завершился FAIL именно на legacy app DashboardScreen, а не на этих тестах.
+  Повтор common-аудита PASS: 184 общих Kotlin-файла без платформенных импортов,
+  границы 16 модулей, RU/EN и форматирование 26 resource-файлов, Room v13
+  и 12 SQL-миграций. Отчёт build/kmp/common-audit-resumed.json.
+- iOS E2E повтор `48192672725` завершился FAIL: Simulator setup прошёл,
+  XCTest восемь раз оставил invite TextView на y801, `ui_test` FAIL. Join,
+  fixtures/privacy и Native tests не достигнуты. Проверка только X начала
+  вертикального drag (6% вместо3%) запущена как run `48199438118`.
+- Android исключение legacy Dashboard было внесено после старта предыдущей сборки;
+  она могла читать старую конфигурацию. И `android.sourceSets.main.java`, и
+  Kotlin source set теперь имеют glob exclude; Gradle inspection подтвердил
+  обе source roots и правила. Свежая компиляция выполняется, результат ещё не PASS.
+- Основное дерево затем прошло `:app:compileDebugKotlin` и полный локальный
+  `:core:ui:testDebugUnitTest :app:assembleDebug` — BUILD SUCCESSFUL,25/25 UI tests,
+  0 failures/errors/skipped. APK42,439,396 bytes.
+- Публикационный snapshot `374686e` содержит точечный KotlinCompile exclusion,
+  iOS offset6% и новый iOS arm64 build. `workflow_dispatch` нового arm64 YAML
+  вернул GitHub404, так как файл не в default branch. В default ничего не вносилось;
+  push-trigger добавлен только в `ci/kmp-runtime-validation`, run `48199610739`.
+  iOS E2E `48199438118` и arm64 build `48199610739` в работе; finish ждёт iOS.
+- Root core/ui unit compile выявил второй путь включения GlassMaterialTest:
+  AGP src/test/java обходит exclusion Kotlin sourceSet. Android test Java root
+  переведён в src/androidUnitTest/java; действующие src/test/java подключаются
+  androidUnitTest с точечным exclusion отменённого теста. Файл сохранён.
+  Повтор core/ui:testDebugUnitTest + app:assembleDebug запущен.
+- Root :composeApp:compileDebugKotlinAndroid PASS1m3s после исключения legacy
+  UI roots. Один warning ExperimentalSerializationApi у PairBackup, без ошибок.
+  Запущены core/ui unit и root APK для проверки оставшихся локальных копий.
+- Итоговый root прогон `testDebugUnitTest :app:assembleDebug --offline`
+  BUILD SUCCESSFUL: XML248/248, 0 failures/errors/skipped; APK42,439,396 bytes.
+  Подсчёт ограничен report XML текущих root module folders; 244 старых/других
+  evidence XML не включались. В `core/domain` выключена устаревшая Android-only
+  копия appearance test, при этом commonTest JSON compatibility suite активен;
+  `feature/settings` использует актуальные AndroidUnitTest ViewModel tests.
+  Оба модуля принудительно прогнаны отдельно (`--rerun-tasks`) до root run.
+- iOS arm64 unsigned build `48199610739` завершился SUCCESS за21m16s:
+  generic iPhoneOS app + WidgetKit link, Compose resources и Mach-O checks PASS.
+  Это compile/link, не runtime/signing/физический iPhone.
+- iOS E2E с изменённым drag offset `48199438118` на последней проверке всё ещё
+  выполняется; `finish-attempt-b.ps1` ждёт workflow, Android receive запускается
+  только при успешных iOS exchange/privacy checks. Итог обмена и offline resume
+  не заявляются до завершения.
+- Smoke artifact `48177959751` скачан:15 XML, Native105/105, failures/errors/
+  skipped0; light/dark/dark-large/light-large XCTest4/4 PASS. Просмотрены
+  именно XCTest-вложения (обычные simctl PNG после теста показывают SpringBoard).
+  Редактор над клавиатурой, сохранённые имена, обе темы читаемы; нижние вкладки
+  на максимальном тексте с неудачными переносами — визуальный дефект остаётся.
+- E2E `48189254752` FAIL124: build/signing/resources/package/boot PASS,
+  last_stage=simulator_appearance, simctl exceeded90s; XCTest не запускался.
+  `704f579` задаёт setup deadline240s, shell syntax PASS. Повтор `48192672725`
+  достиг XCTest, но все8 жестов y537→153 оставили invite TextView на y801;
+  FAIL на `isHittable`, join не был выполнен. Точная гипотеза следующего run:
+  старт drag в 3% ширины был у system-edge; изменено только на6%. Backend
+  `48187567673` на момент проверки ещё отвечает 200, disposable.
+- iOS smoke `48177959751` / ecf8692 SUCCESS за1h14m7s: signed app,
+  XCTest light/pair keyboard/persisted relaunch/landscape, dark и крупный текст,
+  обязательные Native tests завершились. Artifact247.9МБ скачивается после
+  предупреждения; точные числа тестов и визуальная оценка ещё не извлечены.
+  Этот результат не подтверждает отдельный Android↔iOS E2E.
+- Root compose compile выявил оставшиеся legacy UI копии в core/ui и
+  feature/settings. Read-only сверка подтверждает общие аналоги, включая
+  Android dynamic colors в androidMain; исключается только отменённое стекло.
+  Android main Java roots ограничены KMP каталогами, файлы сохранены.
+  Legacy GlassMaterialTest исключён точечно из активного androidUnitTest,
+  общий тест совместимости старого JSON остаётся. Compile повторяется.
+- Повторная упаковка дала новый test APK496957байт; DEX guard подтверждён
+  перед установкой. Resume publish `kmp-20261209-e` PASS1/1: существующая пара
+  `f1da314e-0640-4c0e-87eb-e95963ce95ba`, событие
+  `c831d0a4-f131-4f98-b03a-5661e6afbdbe`, fixtures отправлены.
+  Backend `48187567673` до2026-12-09T00:57:13Z. iOS `48189254752` на73379bd,
+  finish-сценарий ожидает success; полный обмен ещё не подтверждён.
+  Одноразовый init-скрипт диагностики упаковки удалён.
+- `73379bd`: opt-in resume QA-pары и безопасные причины ошибки + локальное
+  ограничение legacy Android Java roots опубликованы в validation branch.
+  Kotlin test compile/assemble PASS40s, но проверка DEX выявила старый итоговый
+  APK без e2eResumeCreatedPair; его первая установка не проверяла новую ветку.
+  Повторная упаковка packageKmpQaDebugAndroidTest --rerun PASS9s.
+  Перед следующей установкой обязательна проверка нового guard в DEX.
+  Ни один такой повтор не заменял существующие credentials.
+- Повтор QA foreground/leave/cold launch PASS. Android publish e FAIL1/1
+  на возврате createPair (22.694s), report/fixtures не созданы. Один повтор
+  остановлен guard `Refusing to replace configured credentials`: пара создана,
+  credentials сохранены, ошибка возникла при последующей sync внутри createPair.
+  Health с Windows200; конкретная сетевая причина пока не установлена.
+  Добавлено явное opt-in resume только configured-пары с тем же disposable URL,
+  без report и A-marker. Тест выдаёт только классы причин/HTTP-код без payload.
+  Test APK из publication snapshot собирается; это ещё не успешный publish.
+- Локальный core/domain compileDebugKotlinAndroid PASS (30s, FROM-CACHE)
+  после ограничения только Android Java source root. Первый вариант с заменой
+  androidMain.kotlin roots удалял generated Compose actual и был исправлен;
+  generated Kotlin roots сохранены, legacy AppSettings не удалён.
+- Первая подготовка попытки e остановлена до publish: после штатного Leave
+  foreground забрал системный экран Samsung «Обновление ПО»; форма QA не видна.
+  Диагностика `qa-state-after-leave.xml` подтверждает посторонний пакет.
+  Локальный leave-сценарий теперь выбирает узлы только app.vdvoem.kmpqa,
+  возвращает QA в foreground без действий на системном экране и допускает
+  повтор, если форма уже unconnected. Cold-relaunch проверка обязательна.
+  Повтор launcher e запущен; обновление ОС не запускалось.
+- Read-only сверка legacy/common AppSettings: единственное содержательное
+  отличие — отменённый liquidGlass. Локальный core/domain ограничивает Android
+  source roots каталогами androidMain; legacy-файл сохранён, общий JSON-контракт
+  не менялся. Offline compileDebugKotlinAndroid запущен, результат ожидается.
+- `d43c368`: следующая проверка причины scroll — жест XCTest начинается
+  в боковом отступе (3% ширины), вне TextView, вместо центра формы.
+  Направление/высота жеста и обязательная hittable-проверка сохранены;
+  добавлен вывод только target_y для проверки фактического движения.
+  Runtime исправления ещё не подтверждён. Новый backend `48187567673`,
+  launcher попытки e запущен. Старый backend `48178636693` отправлен на cancel.
+- Локальный finish-сценарий повторяет gh watch после сетевого отказа максимум
+  три раза с проверкой status/conclusion; не принимает TLS-сбой за FAIL исходников.
+  Download sanitized evidence также ограничен тремя попытками. PowerShell parser PASS.
+- Разобран сохранённый artifact E2E `48179467627` / `39d9d23`: build/link,
+  signing, resources, package и boot PASS. XCTest FAIL на invite reveal:
+  восемь drag над клавиатурой (y537→153) не меняют frame поля y801.
+  До join не дошли; положительных DB fixtures нет, privacy не PASS.
+  Native/Android receive/persisted не запускались. Предыдущее исправление
+  координат жеста не устранило проблему; исследуется общий scroll/IME.
+- Повтор скачивания endpoint PASS. Android publish `kmp-20261209-d` PASS1/1
+  (42.168s), pair `cb092c71-8880-45bd-ad4f-e9636b825921`, A-event
+  `8fd81f71-b340-49d5-9372-d354e0fa979e`; backend `48178636693` до
+  2026-12-09T00:04:27Z. iOS E2E `48179467627` на39d9d23 запущен; finish script
+  ждёт success, затем privacy/ID checks, Android receive, backend teardown,
+  offline persisted. Эти проверки пока не завершены.
+- Backend `48178636693` readiness PASS, но download endpoint artifact прерван
+  TLS handshake timeout Azure artifact storage; Android publish не запускался.
+  Повтор download начат без пересоздания backend. Локальный launcher получает
+  максимум3 попытки read-only download, без вывода временных signed URLs из gh
+  stderr. Parser PowerShell PASS. Предыдущие tunnel exit причины не экстраполируются
+  на успешный новый endpoint.
+- Backend `48177966415` attempt2 повторил завершение tunnel до URL при local
+  health PASS. `39d9d23` добавляет exit_code и фиксированные категории из private
+  tunnel.log без вывода сырых строк;6 synthetic fixtures, включая non-disclosure
+  sentinel, PASS; shell syntax PASS. Diagnostic backend `48178636693`, launcher
+  marker d ждёт readiness. Сетевую причину пока не установили; app data не менялись.
+- QA leave для попытки d подтверждён: точные Leave/confirm, unconnected форма
+  после cold launch PASS. Backend `48177966415` attempt1: local health PASS,
+  cloudflared завершился до URL; cleanup PASS, endpoint/publish отсутствуют.
+  Один bounded rerun attempt2 отправлен, launcher ждёт его отдельный artifact.
+- Smoke `48167940762` FAIL после ввода, exit124 у wrapper480s: сохранённая
+  hierarchy показывает пустое первое имя, второе `CI Victor`, disabled Save и
+  системный `UIContinuousPathIntroductionView` с Continue. Первый ввод перехвачен
+  системным keyboard onboarding; нажатие disabled Save не сохраняло профиль.
+  Скачан artifact75.5МБ после предупреждения. `ecf8692` закрывает именно этот
+  системный prompt перед вводом, проверяет значение имени и enabled Save.
+- E2E `48174689947` FAIL124 до XCTest: build/signing/resources/package/boot PASS,
+  post-boot simctl command превысил20s. `6b8c50d` задаёт отдельные logged stages
+  appearance/text-size/status-bar и deadline90s каждой команды. Прокрутка над
+  клавиатурой в этом run не проверялась. Read-only review gesture: замечаний нет.
+- Повторный smoke `48177959751` на `ecf8692`; backend `48177966415` для новой
+  попытки d, чтобы не упереться в истечение старого endpoint23:06:14Z.
+  QA leave через штатный confirm + cold form check запущен перед publish;
+  launcher не публикует, если проверка выхода не прошла. Полный обмен не PASS.
+- E2E `48168503359` / `5d34226` FAIL за31m: build/link/signing/resources/package/
+  boot PASS, Home и форма открыты, адрес backend введён в TextView. Код приглашения
+  y801 недоступен после8 application.swipeUp с открытой клавиатурой; XCTest FAIL
+  `The shared UI element must be reachable after bounded scrolling` до join.
+  Sanitized scope/database report скачан (26.8МБ), positive fixtures отсутствуют,
+  privacy PASS не заявлен. Native tests не запускались из-за раннего UI FAIL.
+- `667e6e9` меняет XCTest gesture: когда клавиатура открыта, весь drag проходит
+  по области формы выше её frame, без попадания в клавиатуру. Настоящий UI и
+  обязательная hittable-проверка сохранены. Повтор `48174689947` использует ту же
+  Android пару/marker c: предыдущий iOS до join не дошёл. Backend остаётся до
+  23:06:14Z; finish script запущен, повторный runtime ещё не PASS.
+- Ревью `5d34226` нашло слишком короткий новый deadline Native1200s:
+  успешный предыдущий Intel run от начала test linking до окончания занял25m35s.
+  `233024f` увеличивает Native deadline до2400s, E2E job до90m. Shell syntax PASS.
+  Активные smoke `48167940762` / E2E `48168503359` закреплены на5d34226 и
+  продолжены; новый commit их не отменяет. При оценке их результата учитывать
+  прежний20m Native deadline. CommonMain и протокол этим исправлением не менялись.
+- Backend `48167947764` readiness PASS, endpoint expires2026-12-08T23:06:14Z.
+  Android `kmp-20261209-c` publish PASS1/1 (41.944s), pair
+  `e4dd19f9-0ca1-4b05-9b2c-d6be2a6a0a71`, A-event
+  `ac9e01fd-233d-40ac-b97f-8945f89a39f3`. iOS E2E `48168503359` запущен на
+  `5d34226`; finish script ждёт итог, проверяет privacy/IDs, затем Android receive,
+  подтверждённое завершение backend job и offline persisted. Пока эти фазы не PASS.
+- Скачан artifact `48152620826` (28.7 МБ). Уточнение прежнего BLOCKED:
+  Native XML 105/105 без failures/errors/skipped, Xcode `TEST BUILD SUCCEEDED`,
+  Simulator boot PASS 7m29s. `simulator-signing.txt` подтверждает ad-hoc и embedded
+  `FAKETEAMID.app.vdvoem` / `.widgets`. Home виден на сохранённом screenshot.
+- Raw workflow log оборван общим timeout70m на ожидании кнопки; artifact успел
+  сохранить продолжение: редактор пары открыт, но XCTest искал TextField, тогда
+  как accessibility содержит два TextView. `editor-accessibility.txt` получен
+  декомпрессией zstd-объекта xcresult; тестовый query воспроизводит 0 против2.
+  Runtime Keychain больше не блокирует открытие Home; хранение после relaunch
+  и join ещё не подтверждены.
+- Время: первая Gradle-сборка30m53s, затем повторный framework link внутри Xcode
+  18m12s. `5d34226` убирает предварительный link (Xcode собирает один раз),
+  обязательные Native tests выполняются после UI, оба типа editable inputs
+  принимаются XCTest. Smoke job90m, E2E прежний70m. Shell syntax PASS;
+  исправленный query на сохранённой hierarchy находит оба поля; runtime pending.
+- Опубликована isolated ветка `ci/kmp-runtime-validation`, Intel smoke
+  `48167940762`, disposable backend `48167947764`, marker `kmp-20261209-c`.
+  Локальные launch/finish scripts параметризованы по BackendRun/Marker;
+  чужие изменения основного дерева не включались в публикацию.
 
 ## 2026-12-08 — продолжение проверки iOS
 
+- `48153381900` endpoint readiness PASS, Windows health200, expires21:49:50Z.
+  Android publish-b guard FAIL до любых записей: credentials всё ещё configured.
+  Прежний вывод о UI leave был неверным (возврат на More не доказывает clearCredentials);
+  `android-after-leave-checks.json` уточнён: PASS только неизменности12 таблиц.
+  Повторный выход выбирает кнопку по точному UI text и проверяет unconnected форму
+  после cold launch, без записи DataStore/vault напрямую.
+- `48152549834` diagnostic backend: local-health PASS, public curl_exit6 / HTTP000
+  (DNS resolution), последняя попытка curl_exit7. HTTP-ответ сервера не получен.
+  `4db2d3f` выводит назначенное synthetic tunnel имя, увеличивает public probes до60
+  в пределах прежнего step timeout и сравнивает с DNS-over-HTTPS только при отказе.
+  Нормальный health остаётся обязательным, DoH не превращает отказ в PASS.
+  Новый diagnostic backend `48153381900`, iOS smoke на isolated ref не прерывается.
+- Backend `48148897864` attempt2 повторил local-health PASS / public-health FAIL30.
+  `5122a1b` добавляет только числовые `curl_exit`/`http_status` на bounded health
+  попытках; synthetic shell harness: healthy/HTTP530/DNS/invalid JSON PASS.
+  Диагностический backend `48152549834`. Публикация активировала `ios.yml` concurrency
+  и отменила main-прогон `48148889389` до Xcode: это CANCELLED, не FAIL исходников.
+  Исправление процесса: fixed ref `ci/kmp-signed-validation` на `feae789`, отдельный
+  Intel `48152620826`; новые push main его не отменят. E2E launcher использует ту же
+  изолированную ветку и новый backend; QA publish-b ещё не выполнялся.
+- `feae789`: Android `48148889320` целиком PASS; скачанные XML248 unit +4 instrumentation,
+  0 failures/errors/skipped. Backend integration `48148889418` XML19/19 PASS.
+  Disposable endpoint `48148897864` attempt1: server tests/installDist/local health PASS,
+  public Quick Tunnel health FAIL30 attempts; cleanup PASS, artifact не опубликован.
+  Attempt2 rerun, QA publish не запускался. Локальный readiness launcher исправлен:
+  fail-fast при completed backend без artifact, временные read-only GitHub API TLS/
+  connect timeout не превращаются в необратимый отказ и повторяются bounded.
+- `feae789` опубликован: ad-hoc Simulator signing + pre-boot verification,
+  reusable opt-in legacy test с подтверждённой компиляцией. Повторный Intel smoke
+  `48148889389`, backend `48148897864` (lifetime90, фактически ограничен job85мин).
+  Исходный unsigned бинарник из `48128877445` локально проверен Mach-O parser:
+  embedded entitlements отсутствуют, что согласуется с Keychain -34018.
+  QA через штатный экран вышел из истёкшей пары. После force-stop все значения
+  всех12 таблиц совпали со snapshot после publish; `android-after-leave-checks.json`.
+  Локальный bounded launcher `build/kmp/run-attempt-b.ps1` ждёт ready artifact,
+  проверяет disposable/URL/deadline/health, затем запускает Android publish нового
+  marker и iOS E2E на main. Ни production, ни DB исходного приложения не меняются.
 - `48128877445` / `37bf0ed`: 105/105 Native XML PASS, Xcode `TEST BUILD SUCCEEDED`,
   Simulator boot завершён. Первый XCTest FAIL: приложение упало при чтении Keychain,
   stderr `OSStatus -34018`, рядом `NOT_CODESIGNED`. CI отключал подпись полностью.
