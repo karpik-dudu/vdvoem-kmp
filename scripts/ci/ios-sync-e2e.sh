@@ -6,10 +6,29 @@ cd "$(dirname "$0")/../.."
 # Only a new disposable simulator is used. The backend and A-<marker> must already
 # have been prepared by the real Android app; this runner never seeds API data.
 work="$PWD/build/ci/ios-sync-e2e"
-output="$work/evidence/${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-$$"
+phase="${SYNC_E2E_PHASE:-full}"
+if [[ "$phase" != full && "$phase" != online && "$phase" != offline ]]; then
+  echo 'SYNC_E2E_PHASE must be full, online or offline.' >&2
+  exit 2
+fi
+if [[ "$phase" == full ]]; then
+  output="$work/evidence/${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-$$"
+else
+  output="$work/evidence/${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}-${phase}"
+fi
 derived="$work/DerivedData"
 mkdir -p "$output"
-private="$(mktemp -d "$work/private.XXXXXX")"
+if [[ "$phase" == offline ]]; then
+  private="${SYNC_E2E_PRIVATE:-}"
+  [[ -n "$private" && -d "$private" ]] || { echo 'Offline phase requires the private online workspace.' >&2; exit 2; }
+else
+  if [[ "$phase" == online ]]; then
+    private="$work/private-${GITHUB_RUN_ID:-local}-${GITHUB_RUN_ATTEMPT:-1}"
+    mkdir -p "$private"
+  else
+    private="$(mktemp -d "$work/private.XXXXXX")"
+  fi
+fi
 stage=input_validation
 native_status=not_run
 build_status=not_run
@@ -20,6 +39,44 @@ boot_status=not_run
 simulator=''
 run_file=''
 export SYNC_E2E_OUTPUT="$output" SYNC_E2E_PRIVATE="$private"
+state_file="$private/handoff-state.json"
+online_output=''
+if [[ "$phase" == offline ]]; then
+  [[ -f "$state_file" ]] || { echo 'Offline phase state is unavailable.' >&2; exit 2; }
+  IFS=$'\t' read -r run_file private derived online_output simulator < <(python3 - "$state_file" "$work" "${GITHUB_RUN_ID:-local}" "${GITHUB_RUN_ATTEMPT:-1}" <<'PY'
+import json, pathlib, re, sys
+state = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+work, run_id, attempt = pathlib.Path(sys.argv[2]).resolve(), sys.argv[3], sys.argv[4]
+simulator = state.get("simulator", "")
+if not re.fullmatch(r"[A-Za-z0-9-]{1,80}", simulator):
+    raise SystemExit("invalid_private_simulator_state")
+expected_private = (work / f"private-{run_id}-{attempt}").resolve()
+expected_derived = (work / "DerivedData").resolve()
+expected_output = (work / "evidence" / f"{run_id}-{attempt}-online").resolve()
+values = []
+for key in ("xctestrun", "private", "derivedData", "onlineOutput"):
+    value = state.get(key, "")
+    if not isinstance(value, str) or not value:
+        raise SystemExit("incomplete_private_resume_state")
+    values.append(value)
+if pathlib.Path(state["private"]).resolve() != expected_private:
+    raise SystemExit("private_workspace_mismatch")
+if pathlib.Path(state["derivedData"]).resolve() != expected_derived:
+    raise SystemExit("derived_data_workspace_mismatch")
+if pathlib.Path(state["onlineOutput"]).resolve() != expected_output:
+    raise SystemExit("online_evidence_workspace_mismatch")
+run_file = pathlib.Path(state["xctestrun"]).resolve()
+if not run_file.is_relative_to(expected_derived / "Build" / "Products") or not run_file.is_file():
+    raise SystemExit("private_xctestrun_mismatch")
+print("\t".join(values + [simulator]))
+PY
+  )
+  [[ -n "$run_file" && -n "$private" && -n "$derived" && -n "$online_output" && -n "$simulator" ]] || {
+    echo 'Private offline resume state is invalid.' >&2; exit 2;
+  }
+  export SYNC_E2E_PRIVATE="$private"
+  state_file="$private/handoff-state.json"
+fi
 
 verify_database_phase() {
   # This phase is intentionally outside XCTest. Android publishes these exact
@@ -102,22 +159,50 @@ finally:
 print("iOS database/privacy fixtures: " + ("passed" if report["passed"] else "failed_or_missing"))
 raise SystemExit(0 if report["passed"] else 1)
 PY
+  local legacy_status=$?
+  if [[ "$phase" == full ]]; then
+    return "$legacy_status"
+  fi
+  local container_file="$private/$phase-container.txt"
+  [[ "$phase" == online ]] && container_file="$private/online-container.txt"
+  [[ "$phase" == offline ]] && container_file="$private/offline-container.txt"
+  python3 scripts/ci/ios_sync_e2e_handoff.py collect --simulator "$simulator" \
+    --marker "$SYNC_E2E_MARKER" --phase "$phase" \
+    --report "$output/database-checks.json" --container-file "$container_file"
+  local handoff_status=$?
+  if [[ "$phase" == offline && "$legacy_status" -eq 0 && "$handoff_status" -eq 0 ]]; then
+    python3 scripts/ci/ios_sync_e2e_handoff.py compare \
+      --online-report "$online_output/database-checks.json" --offline-report "$output/database-checks.json" \
+      --online-container "$private/online-container.txt" --offline-container "$private/offline-container.txt" \
+      --output "$output/database-handoff.json"
+    handoff_status=$?
+  fi
+  [[ "$legacy_status" -eq 0 && "$handoff_status" -eq 0 ]]
 }
 
 cleanup() {
   local status=$?
   trap - EXIT
   set +e
-  if [[ -n "$simulator" ]]; then
+  if [[ -n "$simulator" && ( "$phase" != online || "$status" -ne 0 ) ]]; then
     python3 scripts/ci/run-bounded.py --seconds 20 -- xcrun simctl terminate "$simulator" app.vdvoem \
       > "$private/terminate.txt" 2>&1
   fi
-  if [[ -d "$private/exchange.xcresult" ]]; then
-    python3 scripts/ci/run-bounded.py --seconds 60 -- xcrun xcresulttool export attachments --path "$private/exchange.xcresult" \
-      --output-path "$private/attachments" > "$private/attachments-export.txt" 2>&1
+  local result_bundle="$private/exchange.xcresult"
+  local attachments_dir="$private/attachments"
+  if [[ "$phase" == offline ]]; then
+    result_bundle="$private/offline.xcresult"
+    attachments_dir="$private/attachments-offline"
   fi
-  verify_database_phase
-  local database_status=$?
+  if [[ -d "$result_bundle" ]]; then
+    python3 scripts/ci/run-bounded.py --seconds 60 -- xcrun xcresulttool export attachments --path "$result_bundle" \
+      --output-path "$attachments_dir" > "$private/attachments-export.txt" 2>&1
+  fi
+  local database_status=0
+  if [[ "$phase" == full || "$phase" == online || "$phase" == offline ]]; then
+    verify_database_phase
+    database_status=$?
+  fi
   python3 - "$status" "$stage" "$native_status" "$build_status" "$test_status" \
     "$resources_status" "$package_status" "$boot_status" <<'PY'
 import json
@@ -132,28 +217,31 @@ status, stage, native, build, test, resources, package, boot = sys.argv[1:]
 output = pathlib.Path(os.environ["SYNC_E2E_OUTPUT"])
 private = pathlib.Path(os.environ["SYNC_E2E_PRIVATE"])
 marker = os.environ.get("SYNC_E2E_MARKER", "")
+online_phase = os.environ.get("SYNC_E2E_PHASE") == "online"
+offline_phase = os.environ.get("SYNC_E2E_PHASE") == "offline"
 valid_marker = bool(re.fullmatch(r"[A-Za-z0-9-]{1,48}", marker))
-required = [
+required = (["both_events_visible_after_offline_cold_launch"] if os.environ.get("SYNC_E2E_PHASE") == "offline" else [
     "ios_joined_using_shared_ui",
     "android_event_received_before_local_create",
     "ios_event_created_using_shared_ui",
     "ios_manual_sync_finished_with_no_pending_changes",
     "ios_pair_connection_visible_after_process_relaunch",
     "both_events_visible_after_process_relaunch",
-]
-log = output / "exchange.txt"
+])
+log = output / ("offline.txt" if os.environ.get("SYNC_E2E_PHASE") == "offline" else "exchange.txt")
 observed = set(re.findall(r"SYNC_E2E_CHECK ([a-z_]+)", log.read_text(errors="replace"))) if log.exists() else set()
 checks = {name: name in observed for name in required}
 
 # Export only explicitly named calendar screenshots. Raw xcresult bundles include
 # process environment and automatic failure attachments, so they stay private.
 screenshots = []
-attachment_root = private / "attachments"
+attachment_root = private / ("attachments-offline" if offline_phase else "attachments")
 manifest = attachment_root / "manifest.json"
 allowed_screens = {
     "sync-e2e-01-android-event-received",
     "sync-e2e-02-after-exchange",
     "sync-e2e-03-after-process-relaunch",
+    "sync-e2e-04-offline-cold-launch",
 }
 def copy_screens(node):
     if isinstance(node, list):
@@ -180,12 +268,18 @@ if manifest.is_file():
 
 database_file = output / "database-checks.json"
 database = json.loads(database_file.read_text()) if database_file.exists() else {"passed": False}
-complete = (status == "0" and native == "passed" and build == "passed" and test == "passed"
+handoff_file = output / "database-handoff.json"
+handoff = json.loads(handoff_file.read_text()) if handoff_file.exists() else {"passed": not offline_phase}
+complete = (status == "0" and build == "passed" and test == "passed"
             and resources == "passed" and package == "passed" and boot == "passed"
-            and all(checks.values()) and len({pathlib.Path(name).stem for name in screenshots}) == 3 and database["passed"])
+            and all(checks.values()) and database["passed"] and handoff["passed"]
+            and (offline_phase and len({pathlib.Path(name).stem for name in screenshots}) == 1 and native == "passed"
+                 or not offline_phase and len({pathlib.Path(name).stem for name in screenshots}) == 3
+                 and (online_phase or native == "passed")))
 scope = {
     "scope": "real Android event received by iOS; iOS UI event, manual sync and online process relaunch",
-    "result": "passed_ios_leg" if complete else "failed_or_incomplete",
+    "result": ("passed_online_checkpoint" if complete and online_phase else
+               "passed_ios_leg" if complete else "failed_or_incomplete"),
     "exit_code_before_evidence": int(status), "last_stage": stage,
     "architecture": platform.machine(), "expected_xcode": "26.0.1", "expected_runtime": "26.0",
     "marker": marker if valid_marker else None,
@@ -193,13 +287,14 @@ scope = {
     "compose_resources": resources, "simulator_app_package": package,
     "simulator_boot": boot, "ios_xctest": test,
     "checks": checks, "screenshots": sorted(set(screenshots)), "local_database": database,
+    "database_handoff": handoff,
     "environment_delivery": "VdvoemUITests EnvironmentVariables in a PlistBuddy-edited xctestrun",
     "credentials": "obtained by app UI join; no token or vault artifacts",
     "android_setup": "external prerequisite: installed Android QA repositories and SyncController publish A/D/R/T with private P/W/G",
     "android_receives_b": "not_verified_by_this_job; Android peer must sync and assert B-marker",
     "full_android_ios_exchange": "not_claimed_by_ios_job",
     "privacy_fixture_source": "Android repository publish is an external prerequisite",
-    "relaunch_offline": False, "lww_and_network_timeout_acceptance": "not_run",
+    "relaunch_offline": complete and offline_phase, "lww_and_network_timeout_acceptance": "not_run",
     "themes": ["light"], "large_text": "not_run", "ios_device": "not_run",
 }
 (output / "scope.json").write_text(json.dumps(scope, ensure_ascii=False, indent=2) + "\n")
@@ -210,16 +305,58 @@ PY
   if [[ -z "$run_file" && -f "$private/xctestrun-path.txt" ]]; then
     run_file="$(cat "$private/xctestrun-path.txt")"
   fi
-  case "$run_file" in
-    "$derived"/Build/Products/VdvoemSyncE2E-*.xctestrun) rm -f "$run_file" ;;
-  esac
-  if [[ -n "$simulator" ]]; then
+  if [[ "$phase" == online && "$status" -eq 0 && "$evidence_status" -eq 0 && "$database_status" -eq 0 ]]; then
+    if ! python3 scripts/ci/ios_sync_e2e_handoff.py markers --log "$output/exchange.txt" --output "$output/online-markers.json"; then
+      status=1
+    elif ! python3 scripts/ci/ios_sync_e2e_handoff.py online-ready \
+      --report "$output/database-checks.json" --markers "$output/online-markers.json" --output "$output/online-ready.json" \
+      --ios-run-id "${GITHUB_RUN_ID:-}" --ios-attempt "${GITHUB_RUN_ATTEMPT:-}" \
+      --ios-commit "${GITHUB_SHA:-}" --marker "${SYNC_E2E_MARKER:-}" \
+      --backend-run-id "${SYNC_E2E_BACKEND_RUN_ID:-}" --backend-attempt "${SYNC_E2E_BACKEND_ATTEMPT:-}" \
+      --backend-url "${SYNC_E2E_BACKEND_URL:-}"; then
+      status=1
+    else
+      # Keep all resume-only state (UDID, xctestrun and paths) on this runner.
+      python3 - "$simulator" "$app" <<'PY'
+import json, pathlib, subprocess, sys
+udid, app = sys.argv[1:]
+devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "--json"], text=True))
+matches = [device for group in devices["devices"].values() for device in group if device.get("udid") == udid]
+if len(matches) != 1 or matches[0].get("state") != "Booted" or not pathlib.Path(app).is_dir():
+    raise SystemExit("online_simulator_not_ready_for_handoff")
+subprocess.run(["xcrun", "simctl", "get_app_container", udid, "app.vdvoem", "data"],
+               check=True, capture_output=True, text=True, timeout=20)
+PY
+      python3 - "$state_file" "$simulator" "$run_file" "$private" "$derived" "$output" <<'PY'
+import json, pathlib, sys
+path, simulator, run_file, private, derived, output = sys.argv[1:]
+tmp = pathlib.Path(path + ".tmp")
+tmp.write_text(json.dumps({"simulator": simulator, "xctestrun": run_file,
+                           "private": private, "derivedData": derived,
+                           "onlineOutput": output}) + "\n", encoding="utf-8")
+tmp.replace(path)
+PY
+      echo 'Online checkpoint ready; simulator and job-local state are retained for the offline phase.'
+      trap - EXIT
+      exit 0
+    fi
+  fi
+  if [[ "$phase" != online || "$status" -ne 0 ]]; then
+    case "$run_file" in
+      "$derived"/Build/Products/VdvoemSyncE2E-*.xctestrun) rm -f "$run_file" ;;
+    esac
+  fi
+  if [[ -n "$simulator" && "$phase" != online ]]; then
     python3 scripts/ci/run-bounded.py --seconds 20 -- xcrun simctl shutdown "$simulator" > "$private/shutdown.txt" 2>&1
-    python3 scripts/ci/run-bounded.py --seconds 20 -- xcrun simctl delete "$simulator" > "$private/delete.txt" 2>&1
+    if [[ "$phase" != online ]]; then
+      python3 scripts/ci/run-bounded.py --seconds 20 -- xcrun simctl delete "$simulator" > "$private/delete.txt" 2>&1
+    fi
   fi
   # Only the exact directory created by this runner is removed. Raw result
   # bundles, failure screenshots and logs never outlive the evidence filtering.
-  case "$private" in "$work"/private.*) rm -rf "$private" ;; esac
+  if [[ "$phase" != online ]]; then
+    case "$private" in "$work"/private.*) rm -rf "$private" ;; esac
+  fi
   if [[ "$status" -eq 0 && ( "$evidence_status" -ne 0 || "$database_status" -ne 0 ) ]]; then status=1; fi
   exit "$status"
 }
@@ -247,7 +384,12 @@ if not valid_url:
     raise SystemExit("Supply the same disposable Cloudflare or localhost.run root HTTPS URL as the Android peer, without credentials or port.")
 if re.search(r"185[.-]213[.-]240[.-]43", parsed.hostname, re.I):
     raise SystemExit("Production backends are forbidden.")
-if not re.fullmatch(r"[A-Z0-9]{8}", os.environ.get("SYNC_E2E_INVITE_CODE", "")):
+if os.environ.get("SYNC_E2E_PHASE") == "online":
+    if not re.fullmatch(r"[1-9][0-9]*", os.environ.get("SYNC_E2E_BACKEND_RUN_ID", "")):
+        raise SystemExit("Supply the exact disposable backend workflow run ID for handoff.")
+    if not re.fullmatch(r"[1-9][0-9]*", os.environ.get("SYNC_E2E_BACKEND_ATTEMPT", "")):
+        raise SystemExit("Supply the exact disposable backend workflow attempt for handoff.")
+if os.environ.get("SYNC_E2E_PHASE") != "offline" and not re.fullmatch(r"[A-Z0-9]{8}", os.environ.get("SYNC_E2E_INVITE_CODE", "")):
     raise SystemExit("Supply the synthetic 8-character invite produced by Android.")
 if not re.fullmatch(r"[A-Za-z0-9-]{1,48}", os.environ.get("SYNC_E2E_MARKER", "")):
     raise SystemExit("Supply the Android peer's unique 1-to-48-character marker [A-Za-z0-9-].")
@@ -260,13 +402,15 @@ import os
 import re
 import sys
 
-invite = os.environ["SYNC_E2E_INVITE_CODE"]
-grouped = invite[:4] + " " + invite[4:]
+invite = os.environ.get("SYNC_E2E_INVITE_CODE", "")
+grouped = invite[:4] + " " + invite[4:] if invite else ""
 for line in sys.stdin:
     if re.search(r"authorization|bearer\s|device.?token|access.?token|refresh.?token|password|credential|secret|keychain", line, re.I):
         print("[redacted sensitive log line]", flush=True)
     else:
-        print(re.sub(re.escape(invite) + "|" + re.escape(grouped), "[synthetic invite redacted]", line, flags=re.I), end="", flush=True)
+        if invite:
+            line = re.sub(re.escape(invite) + "|" + re.escape(grouped), "[synthetic invite redacted]", line, flags=re.I)
+        print(line, end="", flush=True)
 PY
 run_logged() {
   local label="$1"
@@ -287,6 +431,46 @@ export EXPECTED_ARCHITECTURE=x86_64
 if ! run_logged toolchain bash scripts/ci/check-apple-toolchain.sh; then exit 1; fi
 source scripts/ci/check-apple-toolchain.sh > "$private/toolchain.txt" 2>&1
 
+if [[ "$phase" == offline ]]; then
+  stage=offline_confirmation
+  python3 scripts/ci/ios_sync_e2e_handoff.py confirm-offline \
+    --report "${SYNC_E2E_STOP_REPORT:-}" --run-id "${SYNC_E2E_BACKEND_RUN_ID:-}" \
+    --attempt "${SYNC_E2E_BACKEND_ATTEMPT:-}" --backend-url "$SYNC_E2E_BACKEND_URL"
+  stage=same_simulator_online
+  python3 - "$simulator" <<'PY'
+import json, subprocess, sys
+devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "--json"], text=True))
+udid = sys.argv[1]
+matches = [device for group in devices["devices"].values() for device in group if device.get("udid") == udid]
+if len(matches) != 1 or matches[0].get("state") != "Booted":
+    raise SystemExit("same_simulator_not_booted")
+PY
+  app="$derived/Build/Products/Debug-iphonesimulator/Vdvoem.app"
+  [[ -d "$app" && -f "$run_file" ]] || { echo 'Online build products are missing from this job workspace.' >&2; exit 1; }
+  build_status=passed
+  resources_status=passed
+  package_status=passed
+  boot_status=passed
+  stage=offline_xctestrun_configuration
+  python3 scripts/ci/ios_sync_e2e_handoff.py configure-xctestrun \
+    --products "$derived/Build/Products" --destination "$private/offline-xctestrun-path.txt" \
+    --mode offline --backend "$SYNC_E2E_BACKEND_URL" --marker "$SYNC_E2E_MARKER"
+  run_file="$(cat "$private/offline-xctestrun-path.txt")"
+  stage=offline_ui_test
+  result_bundle="$private/offline.xcresult"
+  if run_logged offline python3 scripts/ci/run-bounded.py --seconds 600 -- \
+    xcodebuild -xctestrun "$run_file" -destination "id=$simulator" \
+    -resultBundlePath "$result_bundle" -parallel-testing-enabled NO \
+    -maximum-concurrent-test-simulator-destinations 1 \
+    -test-timeouts-enabled YES -default-test-execution-time-allowance 360 \
+    -maximum-test-execution-time-allowance 420 \
+    '-only-testing:VdvoemUITests/SyncE2ETests/testEventsSurviveColdLaunchWithoutBackend' test-without-building; then
+    test_status=passed
+  else
+    test_status=failed
+    exit 1
+  fi
+else
 # Xcode builds and links the framework once in its actual signing environment.
 # Mandatory Native tests run after the UI exchange, before a PASS can be emitted.
 stage=xcode_build
@@ -416,6 +600,9 @@ else
   test_status=failed
   exit 1
 fi
+fi
+
+if [[ "$phase" != online ]]; then
 stage=kotlin_native
 if run_logged gradle-native python3 scripts/ci/run-bounded.py --seconds 2400 -- \
   bash ./gradlew iosX64Test --console=plain --stacktrace --max-workers=2; then
@@ -423,5 +610,6 @@ if run_logged gradle-native python3 scripts/ci/run-bounded.py --seconds 2400 -- 
 else
   native_status=failed
   exit 1
+fi
 fi
 stage=completed
