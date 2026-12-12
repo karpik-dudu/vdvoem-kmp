@@ -22,7 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 
-/** Opt-in acceptance of the v13 file installed before the QA application's first launch. */
+/** Opt-in acceptance of the v13 file migrated to v14 on the QA application's first launch. */
 @RunWith(AndroidJUnit4::class)
 class InstalledLegacyDatabaseTest {
     @Test(timeout = 60_000L)
@@ -45,6 +45,8 @@ class InstalledLegacyDatabaseTest {
             assertFalse("Installed legacy E2E requires unconfigured sync", koin.get<SyncSettingsStore>().settings.first().isConfigured)
             // The Application already owns this singleton. Never rebuild, wrap or close it here.
             val database = koin.get<VdvoemDatabase>()
+            val expectedIdentity = V14MigrationSchema.identity(instrumentation.context)
+            val expectedSchema = V14MigrationSchema.expected(instrumentation.context)
             val root = File(context.cacheDir, "installed-legacy-v13-${UUID.randomUUID()}")
             check(root.mkdir()) { "Could not create the frozen baseline directory" }
             val expected = try {
@@ -52,14 +54,15 @@ class InstalledLegacyDatabaseTest {
                 assertEquals(12, baseline.size)
                 assertTrue("Every frozen table must contain fixtures", baseline.values.all { it.rows.isNotEmpty() })
                 assertEquals("Frozen fixture must include all five tombstones", 5, baseline.values.sumOf { it.tombstoneCount })
-                assertInstalledRows(database, mainFile, baseline)
+                assertInstalledRows(database, mainFile, baseline, expectedIdentity)
+                assertEquals("Installed v14 columns, SQL defaults and indexes", expectedSchema, V14MigrationSchema.read(database))
                 assertDaoValues(database)
                 baseline
             } finally {
                 // Only this invocation's fresh UUID cache directory belongs to the test.
                 check(root.deleteRecursively()) { "Could not remove the frozen baseline directory" }
             }
-            writeEvidence(report, expected)
+            writeEvidence(report, expected, expectedIdentity)
         }
     }
 
@@ -106,7 +109,8 @@ class InstalledLegacyDatabaseTest {
     private suspend fun assertInstalledRows(
         database: VdvoemDatabase,
         mainFile: File,
-        expected: Map<String, TableSnapshot>
+        expected: Map<String, TableSnapshot>,
+        expectedIdentity: String
     ) {
         database.useReaderConnection { connection ->
             connection.usePrepared("PRAGMA database_list") { statement ->
@@ -122,12 +126,12 @@ class InstalledLegacyDatabaseTest {
             }
             connection.usePrepared("PRAGMA user_version") { statement ->
                 assertTrue(statement.step())
-                assertEquals(13L, statement.getLong(0))
+                assertEquals(14L, statement.getLong(0))
                 assertFalse(statement.step())
             }
             connection.usePrepared("SELECT identity_hash FROM room_master_table WHERE id = 42") { statement ->
                 assertTrue(statement.step())
-                assertTrue("The installed database must retain the frozen v13 identity", statement.getText(0) == LEGACY_IDENTITY)
+                assertEquals("Installed database must have the generated v14 identity", expectedIdentity, statement.getText(0))
                 assertFalse(statement.step())
             }
             expected.forEach { (table, snapshot) ->
@@ -141,6 +145,12 @@ class InstalledLegacyDatabaseTest {
                     }
                     // Never include arbitrary installed row contents in instrumentation failures.
                     assertTrue("All installed $table rows must match the frozen baseline", snapshot.rows == rows)
+                }
+            }
+            V14MigrationSchema.newTables.forEach { table ->
+                connection.usePrepared("SELECT COUNT(*) FROM `$table`") { rows ->
+                    assertTrue(rows.step())
+                    assertEquals("Installed migration must not invent cycle facts in $table", 0L, rows.getLong(0))
                 }
             }
         }
@@ -180,7 +190,7 @@ class InstalledLegacyDatabaseTest {
         })
     }
 
-    private fun writeEvidence(file: File, verified: Map<String, TableSnapshot>) {
+    private fun writeEvidence(file: File, verified: Map<String, TableSnapshot>, expectedIdentity: String) {
         val counts = JSONObject()
         val ids = JSONObject()
         val tombstones = JSONObject()
@@ -194,6 +204,10 @@ class InstalledLegacyDatabaseTest {
         val evidence = JSONObject()
             .put("passed", true)
             .put("normalDb", true)
+            .put("sourceRoomVersion", 13)
+            .put("roomVersion", 14)
+            .put("identityHash", expectedIdentity)
+            .put("newCycleTablesEmpty", true)
             .put("tableCount", verified.size)
             .put("rowCounts", counts)
             .put("rowIds", ids)
@@ -203,7 +217,6 @@ class InstalledLegacyDatabaseTest {
     }
 
     private companion object {
-        const val LEGACY_IDENTITY = "ab0243e28a937749eb35604244e40d4a"
         const val PAIR_ID = "00000000-0000-4000-8000-000000000001"
         const val TASK_ID = "00000000-0000-4000-8000-000000000070"
         const val DELETED_TASK_ID = "00000000-0000-4000-8000-000000000071"

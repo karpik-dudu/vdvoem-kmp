@@ -26,7 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Independent Android Room 2.6.1 v13 fixture -> the real KMP factory, then close/reopen.
+ * Independent Android Room 2.6.1 v13 fixture -> v14 through the real KMP factory, then close/reopen.
  * Assets are read from the instrumentation APK; all test-owned database files live under
  * a new UUID directory in the target application's cache, outside its normal databases.
  * The normal runner's target Application startup is outside this test; see fixture README.
@@ -70,18 +70,30 @@ class LegacyDatabaseTest {
             createLegacyFile(assetsContext, file, keepRoomIdentity)
             val before = readLegacyTables(file)
             assertTrue("Every legacy table must contain seeded data", before.values.all { it.rows.isNotEmpty() })
-            assertRawHeader(file, if (keepRoomIdentity) LEGACY_IDENTITY else null)
+            assertRawHeader(file, 13, if (keepRoomIdentity) LEGACY_IDENTITY else null)
+            val expectedSchema = V14MigrationSchema.expected(assetsContext)
+            val expectedIdentity = V14MigrationSchema.identity(assetsContext)
 
             // Each iteration builds a separate Room instance against the SAME existing file.
             repeat(2) { opening ->
                 val database = createDatabase(context)
                 try {
-                    assertRoomFileAndRows(database, file, before, opening)
+                    assertRoomFileAndRows(database, file, before, opening, expectedIdentity)
+                    assertEquals("All migrated columns, SQL defaults and indexes", expectedSchema, V14MigrationSchema.read(database))
                     assertDaoValues(database)
                 } finally {
                     database.close()
                 }
-                assertRawHeader(file, LEGACY_IDENTITY)
+                assertRawHeader(file, 14, expectedIdentity)
+                SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { migrated ->
+                    assertEquals("Persisted v14 columns, SQL defaults and indexes", expectedSchema, V14MigrationSchema.read(migrated))
+                    V14MigrationSchema.newTables.forEach { table ->
+                        migrated.rawQuery("SELECT COUNT(*) FROM `$table`", null).use { rows ->
+                            assertTrue(rows.moveToFirst())
+                            assertEquals("Migration must not invent cycle facts in $table", 0L, rows.getLong(0))
+                        }
+                    }
+                }
                 assertEquals("All columns and rows after opening $opening", before, readLegacyTables(file))
             }
         } finally {
@@ -121,9 +133,9 @@ class LegacyDatabaseTest {
         }
     }
 
-    private fun assertRawHeader(file: File, expectedIdentity: String?) {
+    private fun assertRawHeader(file: File, expectedVersion: Int, expectedIdentity: String?) {
         SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { legacy ->
-            assertEquals(13, legacy.version)
+            assertEquals(expectedVersion, legacy.version)
             val hasIdentityTable = legacy.rawQuery(
                 "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'room_master_table'",
                 null
@@ -165,7 +177,8 @@ class LegacyDatabaseTest {
         database: VdvoemDatabase,
         file: File,
         expected: Map<String, TableSnapshot>,
-        opening: Int
+        opening: Int,
+        expectedIdentity: String
     ) {
         // build() is lazy: acquiring a connection and stepping statements forces Room's open checks.
         database.useReaderConnection { connection ->
@@ -182,11 +195,11 @@ class LegacyDatabaseTest {
             }
             connection.usePrepared("PRAGMA user_version") { statement ->
                 assertTrue(statement.step())
-                assertEquals(13L, statement.getLong(0))
+                assertEquals(14L, statement.getLong(0))
             }
             connection.usePrepared("SELECT identity_hash FROM room_master_table WHERE id = 42") { statement ->
                 assertTrue(statement.step())
-                assertEquals(LEGACY_IDENTITY, statement.getText(0))
+                assertEquals(expectedIdentity, statement.getText(0))
                 assertFalse(statement.step())
             }
             expected.forEach { (table, snapshot) ->

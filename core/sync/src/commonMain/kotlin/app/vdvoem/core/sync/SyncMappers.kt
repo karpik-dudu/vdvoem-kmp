@@ -221,15 +221,16 @@ object SyncMappers {
         deletedAt = deletedAt
     )
 
+    /** Tombstone передаёт удаление без медицинского содержимого; локальный оригинал сохраняется. */
     fun CycleDay.toDto(): CycleDayDto = CycleDayDto(
         id = id,
         dateMillis = dateMillis,
-        period = period,
-        flow = flow.name,
-        symptoms = symptoms,
-        mood = mood,
-        weight = weight,
-        note = note,
+        period = if (deletedAt == null) period else false,
+        flow = if (deletedAt == null) flow.name else Flow.NONE.name,
+        symptoms = if (deletedAt == null) symptoms else emptyList(),
+        mood = if (deletedAt == null) mood else "",
+        weight = if (deletedAt == null) weight else null,
+        note = if (deletedAt == null) note else "",
         updatedAt = updatedAt,
         deletedAt = deletedAt,
         pairId = pairId

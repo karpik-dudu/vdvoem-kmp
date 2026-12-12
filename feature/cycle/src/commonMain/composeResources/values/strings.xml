@@ -6,7 +6,7 @@
         <item>Сентябрь</item><item>Октябрь</item><item>Ноябрь</item><item>Декабрь</item>
     </string-array>
     <string name="cycle_module_title">Цикл</string>
-    <string name="cycle_module_description">Календарь цикла, симптомы и прогноз — общие для пары</string>
+    <string name="cycle_module_description">Календарь цикла: дневные данные общие для пары, новые даты месячных и параметры оценки — только на этом устройстве</string>
 
     <!-- Фазы -->
     <string name="cycle_phase_period">Месячные</string>
@@ -16,16 +16,38 @@
 
     <!-- Hero -->
     <string name="cycle_hero_period_day">Месячные: %1$d-й день</string>
-    <string name="cycle_hero_today">Месячные ожидаются сегодня</string>
+    <string name="cycle_hero_today">Ориентировочное начало — сегодня</string>
     <string name="cycle_hero_unknown">Нет данных для прогноза</string>
     <string name="cycle_badge_late">Задержка</string>
-    <string name="cycle_ovulation_on">Овуляция: %1$s</string>
+    <string name="cycle_ovulation_on">Приблизительная календарная оценка овуляции: %1$s</string>
+    <string name="cycle_hero_ongoing">Дата окончания пока не записана</string>
+    <string name="cycle_hero_expected_date">Ориентировочная дата начала: %1$s</string>
+    <string name="cycle_hero_expected_passed">Ожидались %1$s. Нового начала пока нет в записях.</string>
+    <string name="cycle_estimate_approximate">Все даты прогноза приблизительные. Они не подтверждают начало месячных или овуляцию.</string>
+    <string name="cycle_estimate_needs_data">Добавляйте фактические даты начала и окончания.</string>
+    <string name="cycle_estimate_source_none">Для оценки нужны записанные начала и длина цикла из истории или ваших настроек.</string>
+    <string name="cycle_estimate_source_settings">Источник: указанная вами длина цикла. Она используется, когда в истории ещё нет интервалов между началами; значения по умолчанию не подставляются.</string>
+    <string name="cycle_estimate_source_preliminary">Предварительная оценка: медиана доступных интервалов между началами (не более 6 последних). Половина дня округляется вверх; истории пока мало.</string>
+    <string name="cycle_estimate_source_history">Источник: медиана не более 6 последних интервалов между записанными началами. Половина дня округляется вверх.</string>
+    <string name="cycle_estimate_variable">Длина записанных циклов различается. Календарная оценка может быть менее точной.</string>
+    <string name="cycle_estimate_not_contraception">Эта оценка не подходит для контрацепции и определения безопасных дней.</string>
+    <string name="cycle_period_estimate_unknown">Длительность месячных для прогноза пока неизвестна.</string>
+    <string name="cycle_period_estimate_history">по завершённым записям</string>
+    <string name="cycle_period_estimate_preliminary">предварительно, по завершённым записям</string>
+    <string name="cycle_period_estimate_settings">из настроек</string>
+
+    <plurals name="cycle_period_duration_estimate">
+        <item quantity="one">Оценка длительности: %1$d день (%2$s)</item>
+        <item quantity="few">Оценка длительности: %1$d дня (%2$s)</item>
+        <item quantity="many">Оценка длительности: %1$d дней (%2$s)</item>
+        <item quantity="other">Оценка длительности: %1$d дня (%2$s)</item>
+    </plurals>
 
     <plurals name="cycle_days_left">
-        <item quantity="one">До месячных %1$d день</item>
-        <item quantity="few">До месячных %1$d дня</item>
-        <item quantity="many">До месячных %1$d дней</item>
-        <item quantity="other">До месячных %1$d дня</item>
+        <item quantity="one">Ориентировочно до начала %1$d день</item>
+        <item quantity="few">Ориентировочно до начала %1$d дня</item>
+        <item quantity="many">Ориентировочно до начала %1$d дней</item>
+        <item quantity="other">Ориентировочно до начала %1$d дня</item>
     </plurals>
 
     <plurals name="cycle_late">
@@ -63,10 +85,12 @@
 
     <!-- Календарь -->
     <string name="cycle_calendar_title">Календарь</string>
-    <string name="cycle_legend_period">Месячные</string>
-    <string name="cycle_legend_forecast">Прогноз</string>
-    <string name="cycle_legend_ovulation">Овуляция</string>
-    <string name="cycle_day_fertile">Фертильный день</string>
+    <string name="cycle_legend_period">Записанные месячные</string>
+    <string name="cycle_legend_forecast">Приблизительный прогноз</string>
+    <string name="cycle_legend_ovulation">Оценка овуляции</string>
+    <string name="cycle_legend_selected">Выбранный день</string>
+    <string name="cycle_calendar_hint">Заливка — записанные месячные, пунктир — прогноз. Кругом отмечено сегодня, рамкой — выбранный день. Нажмите день для записей.</string>
+    <string name="cycle_day_fertile">Приблизительная календарная оценка фертильного дня</string>
     <string name="cycle_day_has_record">Есть запись</string>
 
     <!-- История -->
@@ -78,7 +102,7 @@
     <!-- График -->
     <string name="cycle_chart_title">Динамика цикла</string>
     <string name="cycle_chart_empty">Нужно хотя бы два цикла, чтобы построить график</string>
-    <string name="cycle_chart_average">Средняя</string>
+    <string name="cycle_chart_average">Медиана</string>
     <string name="cycle_chart_shortest">Короткая</string>
     <string name="cycle_chart_longest">Длинная</string>
 
@@ -87,15 +111,46 @@
 
     <!-- Пустое состояние -->
     <string name="cycle_empty_title">Отметьте начало месячных</string>
-    <string name="cycle_empty_message">Данные общие с партнёром: он видит цикл и прогноз на своём телефоне. Начните с первого дня месячных.</string>
-    <string name="cycle_empty_action">Отметить сегодня</string>
+    <string name="cycle_empty_message">Начните с фактической даты начала месячных. Новые записи месячных и параметры оценки хранятся только на этом устройстве и не синхронизируются. Дневные записи остаются общими для пары.</string>
+    <string name="cycle_empty_action">Добавить месячные</string>
 
     <!-- Шторка «Месячные» -->
     <string name="cycle_sheet_period_title">Месячные</string>
     <string name="cycle_sheet_period_started">Начались сегодня</string>
     <string name="cycle_sheet_period_ended">Месячные закончились</string>
     <string name="cycle_sheet_period_pick">Выбрать дату начала</string>
-    <string name="cycle_sheet_period_hint">Прогноз пересчитается автоматически. Данные общие с партнёром.</string>
+    <string name="cycle_sheet_period_hint">Откроется редактор записи. Новые записи месячных и параметры оценки хранятся только на этом устройстве и не синхронизируются. Дневные записи остаются общими для пары.</string>
+
+    <!-- Явные записи месячных -->
+    <string name="cycle_periods_title">Записи месячных</string>
+    <string name="cycle_periods_empty">Записей пока нет. Добавьте фактическую дату начала; окончание можно указать позже.</string>
+    <string name="cycle_period_add">Добавить месячные</string>
+    <string name="cycle_period_edit">Изменить запись месячных</string>
+    <string name="cycle_period_start_value">Начало: %1$s</string>
+    <string name="cycle_period_end_value">Окончание: %1$s</string>
+    <string name="cycle_period_end_unknown">Окончание пока не записано</string>
+    <string name="cycle_period_start_label">Первый день (ГГГГ-ММ-ДД)</string>
+    <string name="cycle_period_end_label">Последний день включительно (ГГГГ-ММ-ДД)</string>
+    <string name="cycle_date_format">Год-месяц-день, например 2026-12-01. Указывайте фактические даты, не будущие.</string>
+    <string name="cycle_period_ongoing">Ещё идут / окончание неизвестно</string>
+    <string name="cycle_period_ongoing_hint">Дата окончания останется пустой. Когда она станет известна, выключите переключатель и укажите последний день.</string>
+    <string name="cycle_period_local_privacy">Даты начала и окончания этой записи хранятся только на этом устройстве и не синхронизируются с партнёром.</string>
+    <string name="cycle_period_delete">Удалить месячные</string>
+    <string name="cycle_period_delete_title">Удалить запись месячных?</string>
+    <string name="cycle_period_delete_message">Начало и окончание будут удалены из локальных записей, прогноз пересчитается. Дневные симптомы и заметки сохранятся.</string>
+    <string name="cycle_day_add_period">Добавить месячные с этого дня</string>
+    <string name="cycle_day_edit_period">Изменить месячные за этот день</string>
+    <string name="cycle_day_privacy">Симптомы, выделения, настроение, вес и заметка за день общие для пары. Новые даты месячных и параметры оценки хранятся только на этом устройстве и не синхронизируются.</string>
+
+    <!-- Настройки: только явный резерв для оценки -->
+    <string name="cycle_settings_title">Настройки оценки</string>
+    <string name="cycle_settings_meaning">Укажите свои значения как резерв, пока в истории нет нужных данных. Пустое поле означает «не задано». Значения по умолчанию не подставляются и не считаются нормой.</string>
+    <string name="cycle_settings_cycle_length">Длина цикла, дней</string>
+    <string name="cycle_settings_period_length">Длительность месячных, дней</string>
+    <string name="cycle_settings_cycle_hint">От первого дня одних месячных до первого дня следующих. Резерв для оценки, пока в истории нет интервалов между началами.</string>
+    <string name="cycle_settings_period_hint">Сколько дней обычно идут месячные. Резерв, пока нет записей с известным окончанием; фактическую дату окончания не заполняет.</string>
+    <string name="cycle_settings_positive">Введите положительное целое число или оставьте поле пустым.</string>
+    <string name="cycle_settings_privacy">Новые параметры оценки сохраняются только на этом устройстве и не синхронизируются с партнёром. До первого локального сохранения используются прежние общие настройки; они сохраняются без изменений. Дневные записи остаются общими для пары.</string>
 
     <!-- Шторка дня -->
     <string name="cycle_sheet_day_today">Сегодня</string>
@@ -119,6 +174,9 @@
     <string name="cycle_error_save">Не удалось сохранить изменения. Попробуй ещё раз.</string>
     <string name="cycle_error_loading">Записи ещё загружаются. Сохрани изменения чуть позже.</string>
     <string name="cycle_error_missing">Исходная запись удалена или недоступна. Твои правки остались в черновике.</string>
+    <string name="cycle_error_dates">Введите даты в формате ГГГГ-ММ-ДД. Последний день не может быть раньше первого.</string>
+    <string name="cycle_error_future">Фактическая дата не может быть в будущем. Исправьте начало или окончание.</string>
+    <string name="cycle_error_overlap">Эти даты пересекаются с другой записью месячных. Проверьте начало и окончание обеих записей.</string>
 
     <!-- Симптомы -->
     <string name="cycle_symptom_cramps">Спазмы</string>

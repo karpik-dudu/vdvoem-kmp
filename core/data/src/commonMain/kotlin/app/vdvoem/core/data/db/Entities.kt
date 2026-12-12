@@ -139,6 +139,17 @@ data class CycleDayEntity(
     val deletedAt: Long? = null
 )
 
+/** Локальный факт периода; дни, DTO и общий обмен не материализуются. */
+@Entity(tableName = "cycle_periods", indices = [Index("pairId")])
+data class CyclePeriodEntity(
+    @PrimaryKey val id: String,
+    val pairId: String,
+    val startEpochDay: Int,
+    val endEpochDay: Int? = null,
+    val updatedAt: Long,
+    val deletedAt: Long? = null
+)
+
 /** Ожидания пары по циклу: одна строка на пару, `id` = `pairId`. */
 @Entity(tableName = "cycle_settings")
 data class CycleSettingsEntity(
@@ -146,6 +157,17 @@ data class CycleSettingsEntity(
     val pairId: String,
     @ColumnInfo(defaultValue = "28") val cycleLength: Int = 28,
     @ColumnInfo(defaultValue = "5") val periodLength: Int = 5,
+    val updatedAt: Long,
+    val deletedAt: Long? = null
+)
+
+/** Локальное ожидание прогноза: 0 означает неизвестное значение, без server clamp. */
+@Entity(tableName = "cycle_forecast_settings", indices = [Index("pairId")])
+data class CycleForecastSettingsEntity(
+    @PrimaryKey val id: String,
+    val pairId: String,
+    val cycleLength: Int,
+    val periodLength: Int,
     val updatedAt: Long,
     val deletedAt: Long? = null
 )

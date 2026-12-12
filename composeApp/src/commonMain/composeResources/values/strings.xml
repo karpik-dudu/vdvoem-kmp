@@ -307,6 +307,9 @@
     <string name="widget_cycle_until_short">через %1$d дн.</string>
     <string name="widget_cycle_period_now">Месячные идут</string>
     <string name="widget_cycle_period_today">Месячные ожидаются сегодня</string>
+    <string name="widget_cycle_expected_missing">Ожидались %1$s; новой записи нет</string>
+    <string name="widget_cycle_approximate_until">Ориентировочно через %1$d дн.</string>
+    <string name="widget_cycle_forecast_unknown">Недостаточно данных для прогноза</string>
     <string name="widget_cycle_late">Задержка %1$d дн.</string>
     <string name="widget_cycle_empty">Отметь месячные в приложении</string>
 

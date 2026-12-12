@@ -6,6 +6,12 @@ import androidx.lifecycle.viewModelScope
 import app.vdvoem.core.domain.cycle.CyclePhase
 import app.vdvoem.core.domain.cycle.CycleStats
 import app.vdvoem.core.domain.cycle.buildForecast
+import app.vdvoem.core.domain.cycle.CycleEstimateSource
+import app.vdvoem.core.domain.cycle.actualPeriodDates
+import app.vdvoem.core.domain.cycle.isPeriodOngoing
+import app.vdvoem.core.domain.cycle.validatePeriod
+import app.vdvoem.core.domain.cycle.CyclePeriodValidationError
+import app.vdvoem.core.domain.model.CyclePeriod
 import app.vdvoem.core.domain.model.CycleDay
 import app.vdvoem.core.domain.model.CycleSettings
 import app.vdvoem.core.domain.model.Flow
@@ -26,6 +32,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.isoDayNumber
 import kotlin.math.roundToInt
@@ -34,6 +42,7 @@ import kotlin.math.roundToInt
 data class CycleDayMark(
     val date: LocalDate,
     val isToday: Boolean = false,
+    val isSelected: Boolean = false,
     val period: Boolean = false,
     val forecast: Boolean = false,
     val ovulation: Boolean = false,
@@ -61,7 +70,13 @@ data class CycleHero(
     val averageLength: Int = 0,
     val periodLength: Int = 0,
     val progress: Float = 0f,
-    val ovulationDate: LocalDate? = null
+    val ovulationDate: LocalDate? = null,
+    val expectedStart: LocalDate? = null,
+    val estimateSource: CycleEstimateSource = CycleEstimateSource.NONE,
+    val periodEstimateSource: CycleEstimateSource = CycleEstimateSource.NONE,
+    val irregular: Boolean = false,
+    val expectedDatePassed: Boolean = false,
+    val ongoing: Boolean = false
 )
 
 /** Данные графика длины цикла. */
@@ -89,9 +104,21 @@ data class CycleDayDraft(
 /** Открытая шторка: выбор месячных или запись конкретного дня. */
 sealed interface CycleSheet {
     data object Period : CycleSheet
+    data class PeriodEdit(val draft: CyclePeriodDraft) : CycleSheet
+    data class Settings(val draft: CycleSettingsDraft) : CycleSheet
 
     data class Day(val draft: CycleDayDraft) : CycleSheet
 }
+
+data class CyclePeriodDraft(
+    val id: String,
+    val start: String,
+    val endInclusive: String = "",
+    val ongoing: Boolean = true,
+    val wasExisting: Boolean = false
+)
+
+data class CycleSettingsDraft(val cycleLength: String = "", val periodLength: String = "")
 
 data class CycleUiState(
     val today: LocalDate = Dates.today(),
@@ -103,6 +130,7 @@ data class CycleUiState(
     val chart: CycleChart = CycleChart(),
     val sheet: CycleSheet? = null,
     val isEmpty: Boolean = true,
+    val periods: List<CyclePeriod> = emptyList(),
     val error: StringResource? = null
 ) {
     /** Число дней в показанном месяце. */
@@ -114,8 +142,8 @@ data class CycleUiState(
  * Состояние экрана «Цикл».
  *
  * Прогноз считает домен ([buildForecast]), а ViewModel только раскладывает его по карточкам:
- * hero, календарь, история, график. Все записи идут через [CycleRepository] — данные общие
- * с партнёром.
+ * hero, календарь, история, график. Все записи идут через [CycleRepository].
+ * Новые факты и параметры оценки локальны; legacy-дни сохраняют прежний общий доступ.
  */
 class CycleViewModel(
     private val repository: CycleRepository,
@@ -133,15 +161,30 @@ class CycleViewModel(
     private var lastDays: List<CycleDay> = emptyList()
     private var daysLoaded = false
     private var lastSettings: CycleSettings? = null
+    private var lastPeriods: List<CyclePeriod> = emptyList()
+    private var periodsLoaded = false
+    private var saving = false
+    private var selectedDate: LocalDate? = null
+
+    private val datedDays = combine(repository.observeDays(), flow {
+        while (true) {
+            emit(Dates.today())
+            delay(30_000)
+        }
+    }) { days, _ -> days }
 
     init {
         viewModelScope.launch {
             combine(
-                repository.observeDays().onEach { days ->
+                datedDays.onEach { days ->
                     lastDays = days.filter { it.deletedAt == null }
                     daysLoaded = true
                 },
-                repository.observeSettings(),
+                combine(repository.observeForecastSettings(), repository.observePeriods()) { settings, periods ->
+                    lastPeriods = periods
+                    periodsLoaded = true
+                    settings
+                },
                 month,
                 sheet,
                 error
@@ -171,7 +214,9 @@ class CycleViewModel(
     }
 
     fun openDay(date: LocalDate) {
-        val record = lastDays.firstOrNull { Dates.toLocalDate(it.dateMillis) == date }
+        selectedDate = date
+        val record = lastDays.filter { Dates.toLocalDate(it.dateMillis) == date }
+            .maxWithOrNull(compareBy<CycleDay> { it.updatedAt }.thenBy { it.id })
         setSheet(CycleSheet.Day(
             CycleDayDraft(
                 date = date,
@@ -198,6 +243,10 @@ class CycleViewModel(
 
     fun saveDraft() {
         val draft = (sheet.value as? CycleSheet.Day)?.draft ?: return
+        if (draft.date > Dates.today()) {
+            setError(R.string.cycle_error_future)
+            return
+        }
         if ((draft.hasRecord || draft.id != null) && !daysLoaded) {
             setError(R.string.cycle_error_loading)
             return
@@ -207,7 +256,7 @@ class CycleViewModel(
             setError(R.string.cycle_error_missing)
             return
         }
-        val flow = if (draft.period) draft.flow else Flow.NONE
+        val flow = draft.flow
         val weightText = draft.weight.trim()
         val weight = weightText.replace(',', '.').toFloatOrNull()
         if (weightText.isNotEmpty() && (weight == null || !weight.isFinite() || weight !in 20f..300f)) {
@@ -215,6 +264,10 @@ class CycleViewModel(
             return
         }
         write {
+            if (!daysLoaded) {
+                setError(R.string.cycle_error_loading)
+                return@write false
+            }
             val record = CycleDay(
                 id = draft.id ?: existing?.id ?: randomUuid(),
                 pairId = pairIdFor(existing),
@@ -228,7 +281,10 @@ class CycleViewModel(
                 updatedAt = currentTimeMillis()
             )
             when {
-                !record.isEmptyRecord() -> repository.saveDay(record)
+                !record.isEmptyRecord() -> {
+                    repository.saveDay(record)
+                    lastDays = lastDays.filterNot { it.id == record.id } + record
+                }
                 existing != null -> repository.saveDay(existing.tombstone())
             }
         }
@@ -246,7 +302,13 @@ class CycleViewModel(
             return
         }
         write {
-            if (existing != null) repository.saveDay(existing.tombstone())
+            if (existing != null) {
+                // Deleting daily symptoms must not remove a retained legacy period fact.
+                if (existing.period) repository.saveDay(existing.copy(
+                    flow = Flow.NONE, symptoms = emptyList(), mood = "", weight = null, note = "",
+                    updatedAt = currentTimeMillis()
+                )) else repository.saveDay(existing.tombstone())
+            }
         }
     }
 
@@ -256,74 +318,157 @@ class CycleViewModel(
 
     /** Дата из DatePicker приходит полуночью UTC. */
     fun startPeriodAt(pickerMillis: Long) {
-        startPeriod(Dates.toLocalDate(Dates.fromPickerMillis(pickerMillis)))
+        openNewPeriod(Dates.toLocalDate(Dates.fromPickerMillis(pickerMillis)))
     }
 
     fun endPeriodToday() {
-        write {
-            val today = Dates.today()
-            val periods = lastDays.filter { it.period }.sortedBy { it.dateMillis }
-            val lastPeriod = periods.lastOrNull()
-            val lastDate = lastPeriod?.let { Dates.toLocalDate(it.dateMillis) }
-            if (lastPeriod == null || lastDate == null || lastDate.isBefore(today)) {
-                return@write
-            }
-            val periodDates = periods.mapTo(HashSet()) { Dates.toLocalDate(it.dateMillis) }
-            var length = 1
-            var cursor = lastDate.minusDays(1)
-            while (periodDates.contains(cursor)) {
-                length += 1
-                cursor = cursor.minusDays(1)
-            }
-            val cleared = lastPeriod.copy(
-                period = false,
-                flow = Flow.NONE,
-                updatedAt = currentTimeMillis()
-            )
-            repository.saveDay(if (cleared.isEmptyRecord()) cleared.tombstone() else cleared)
-            lastSettings?.let { settings ->
-                val updated = settings.copy(
-                    periodLength = length.coerceIn(1, 14),
-                    updatedAt = currentTimeMillis()
-                )
-                repository.saveSettings(updated)
-            }
+        val period = effectivePeriods().lastOrNull()?.takeIf { it.endInclusive == null }
+        if (period == null) {
+            setError(R.string.cycle_error_missing)
+            return
         }
+        setSheet(CycleSheet.PeriodEdit(CyclePeriodDraft(
+            id = period.id, start = period.start.toString(),
+            endInclusive = Dates.today().toString(), ongoing = false, wasExisting = true
+        )))
     }
 
     private fun startPeriod(date: LocalDate) {
+        if (saving) return
+        openNewPeriod(date)
+        savePeriodDraft()
+    }
+
+    fun openNewPeriod() = openNewPeriod(selectedDate?.takeIf { it <= Dates.today() } ?: Dates.today())
+
+    private fun openNewPeriod(date: LocalDate) {
+        val existing = effectivePeriods().firstOrNull { it.start == date }
+        setSheet(CycleSheet.PeriodEdit(CyclePeriodDraft(
+            id = existing?.id ?: randomUuid(), start = date.toString(),
+            endInclusive = existing?.endInclusive?.toString().orEmpty(), ongoing = existing?.endInclusive == null,
+            wasExisting = existing != null
+        )))
+    }
+
+    fun editPeriod(id: String) {
+        val period = effectivePeriods().firstOrNull { it.id == id } ?: return
+        setSheet(CycleSheet.PeriodEdit(CyclePeriodDraft(
+            id = id, start = period.start.toString(),
+            endInclusive = period.endInclusive?.toString().orEmpty(), ongoing = period.endInclusive == null,
+            wasExisting = true
+        )))
+    }
+
+    fun updatePeriodDraft(transform: (CyclePeriodDraft) -> CyclePeriodDraft) {
+        val current = sheet.value as? CycleSheet.PeriodEdit ?: return
+        setSheet(CycleSheet.PeriodEdit(transform(current.draft)))
+    }
+
+    fun savePeriodDraft() {
+        val draft = (sheet.value as? CycleSheet.PeriodEdit)?.draft ?: return
+        val start = runCatching { LocalDate.parse(draft.start.trim()) }.getOrNull()
+        val end = if (draft.ongoing) null else runCatching { LocalDate.parse(draft.endInclusive.trim()) }.getOrNull()
+        if (start == null || (!draft.ongoing && end == null) || (end != null && end < start)) {
+            setError(R.string.cycle_error_dates)
+            return
+        }
+        if (start > Dates.today() || (end != null && end > Dates.today())) {
+            setError(R.string.cycle_error_future)
+            return
+        }
         write {
-            val existing = lastDays.firstOrNull { Dates.toLocalDate(it.dateMillis) == date }
-            val base = existing?.copy(pairId = pairIdFor(existing)) ?: CycleDay(
-                id = randomUuid(),
-                pairId = pairIdFor(null),
-                dateMillis = Dates.startOfDay(date)
-            )
-            val flow = existing?.flow?.takeIf { it != Flow.NONE } ?: Flow.MEDIUM
-            repository.saveDay(
-                base.copy(
-                    period = true,
-                    flow = flow,
-                    updatedAt = currentTimeMillis(),
-                    deletedAt = null
-                )
-            )
+            if (!daysLoaded || !periodsLoaded) {
+                setError(R.string.cycle_error_loading)
+                return@write false
+            }
+            val existing = effectivePeriods().firstOrNull { it.id == draft.id }
+            if (draft.wasExisting && existing == null) {
+                setError(R.string.cycle_error_missing)
+                return@write false
+            }
+            val record = CyclePeriod(draft.id, existing?.pairId ?: pairIdFor(null), start, end)
+            if (CyclePeriodValidationError.OVERLAP in validatePeriod(
+                    start, end, lastDays, lastPeriods, Dates.today(), draft.id
+                )) {
+                setError(R.string.cycle_error_overlap)
+                return@write false
+            }
+            repository.savePeriod(record)
+            lastPeriods = lastPeriods.filterNot { it.id == record.id } + record
+            true
         }
     }
+
+    fun deletePeriodDraft() {
+        val draft = (sheet.value as? CycleSheet.PeriodEdit)?.draft ?: return
+        write {
+            if (!daysLoaded || !periodsLoaded) {
+                setError(R.string.cycle_error_loading)
+                return@write false
+            }
+            val existing = effectivePeriods().firstOrNull { it.id == draft.id }
+            if (existing == null) {
+                setError(R.string.cycle_error_missing)
+                return@write false
+            }
+            val now = currentTimeMillis()
+            val deleted = existing.copy(updatedAt = now, deletedAt = now)
+            repository.savePeriod(deleted)
+            lastPeriods = lastPeriods.filterNot { it.id == deleted.id } + deleted
+            true
+        }
+    }
+
+    fun openSettings() {
+        setSheet(CycleSheet.Settings(CycleSettingsDraft(
+            cycleLength = lastSettings?.cycleLength?.takeIf { it > 0 }?.toString().orEmpty(),
+            periodLength = lastSettings?.periodLength?.takeIf { it > 0 }?.toString().orEmpty()
+        )))
+    }
+
+    fun updateSettingsDraft(transform: (CycleSettingsDraft) -> CycleSettingsDraft) {
+        val current = sheet.value as? CycleSheet.Settings ?: return
+        setSheet(CycleSheet.Settings(transform(current.draft)))
+    }
+
+    fun saveSettingsDraft() {
+        val draft = (sheet.value as? CycleSheet.Settings)?.draft ?: return
+        val cycle = if (draft.cycleLength.isBlank()) 0 else draft.cycleLength.toIntOrNull()
+        val period = if (draft.periodLength.isBlank()) 0 else draft.periodLength.toIntOrNull()
+        if (cycle == null || period == null || cycle < 0 || period < 0 ||
+            (draft.cycleLength.isNotBlank() && cycle == 0) || (draft.periodLength.isNotBlank() && period == 0)) {
+            setError(R.string.cycle_error_dates)
+            return
+        }
+        write {
+            if (!periodsLoaded) {
+                setError(R.string.cycle_error_loading)
+                return@write false
+            }
+            val pairId = pairIdFor(null)
+            repository.saveForecastSettings(CycleSettings(lastSettings?.id ?: pairId, pairId, cycle, period))
+        }
+    }
+
+    private fun effectivePeriods(): List<CyclePeriod> =
+        buildForecast(lastDays, lastSettings, Dates.today(), lastPeriods).periods
 
     private suspend fun pairIdFor(existing: CycleDay?): String =
         existing?.pairId?.takeIf { it.isNotBlank() }
             ?: pairRepository.getOrCreateLocal().id
 
-    private fun write(block: suspend () -> Unit) {
+    private fun write(block: suspend () -> Any?) {
+        if (saving) return
+        saving = true
         viewModelScope.launch {
             try {
-                block()
-                setSheet(null)
+                if (block() != false) setSheet(null)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 setError(R.string.cycle_error_save)
+            } finally {
+                saving = false
             }
         }
     }
@@ -340,6 +485,17 @@ class CycleViewModel(
 
     private fun restoreSheet(): CycleSheet? = when (savedStateHandle.get<String>("cycle.sheet.type")) {
         "period" -> CycleSheet.Period
+        "period-edit" -> savedStateHandle.get<String>("cycle.sheet.periodId")?.let { id ->
+            CycleSheet.PeriodEdit(CyclePeriodDraft(
+                id, savedStateHandle["cycle.sheet.start"] ?: "",
+                savedStateHandle["cycle.sheet.end"] ?: "", savedStateHandle["cycle.sheet.ongoing"] ?: true,
+                savedStateHandle["cycle.sheet.wasExisting"] ?: false
+            ))
+        }
+        "settings" -> CycleSheet.Settings(CycleSettingsDraft(
+            savedStateHandle["cycle.sheet.cycleLength"] ?: "",
+            savedStateHandle["cycle.sheet.periodLength"] ?: ""
+        ))
         "day" -> savedStateHandle.get<Long>("cycle.sheet.date")?.let { epochDay ->
             CycleSheet.Day(CycleDayDraft(
                 date = LocalDate.fromEpochDays(epochDay.toInt()),
@@ -363,6 +519,19 @@ class CycleViewModel(
             .forEach { savedStateHandle.remove<Any?>(it) }
         when (value) {
             CycleSheet.Period -> savedStateHandle["cycle.sheet.type"] = "period"
+            is CycleSheet.PeriodEdit -> {
+                savedStateHandle["cycle.sheet.type"] = "period-edit"
+                savedStateHandle["cycle.sheet.periodId"] = value.draft.id
+                savedStateHandle["cycle.sheet.start"] = value.draft.start
+                savedStateHandle["cycle.sheet.end"] = value.draft.endInclusive
+                savedStateHandle["cycle.sheet.ongoing"] = value.draft.ongoing
+                savedStateHandle["cycle.sheet.wasExisting"] = value.draft.wasExisting
+            }
+            is CycleSheet.Settings -> {
+                savedStateHandle["cycle.sheet.type"] = "settings"
+                savedStateHandle["cycle.sheet.cycleLength"] = value.draft.cycleLength
+                savedStateHandle["cycle.sheet.periodLength"] = value.draft.periodLength
+            }
             is CycleSheet.Day -> {
                 val draft = value.draft
                 savedStateHandle["cycle.sheet.type"] = "day"
@@ -381,7 +550,10 @@ class CycleViewModel(
         }
         error.value = null
         sheet.value = value
-        _state.value = _state.value.copy(sheet = value, error = null)
+        _state.value = _state.value.copy(
+            sheet = value, error = null,
+            marks = _state.value.marks.mapValues { (date, mark) -> mark.copy(isSelected = date == selectedDate) }
+        )
     }
 
     private fun buildState(
@@ -391,23 +563,29 @@ class CycleViewModel(
         openedSheet: CycleSheet?
     ): CycleUiState {
         val today = Dates.today()
-        val hasPeriod = days.any { it.period }
-        val stats = if (hasPeriod) buildForecast(days, settings, today) else null
-        val periodToday = days.any { it.period && Dates.toLocalDate(it.dateMillis) == today }
-        val average = stats?.averageLength ?: settings?.cycleLength ?: 0
-        val cycleDay = stats?.currentDay ?: 0
+        val stats = buildForecast(days, settings, today, lastPeriods)
+        val hasPeriod = stats.lastPeriodStart != null
+        val periodToday = today in actualPeriodDates(days, lastPeriods, today)
+        val average = stats.averageLength
+        val cycleDay = if (hasPeriod) stats.currentDay else 0
         val hero = CycleHero(
             hasData = hasPeriod,
             periodToday = periodToday,
             cycleDay = cycleDay,
-            daysUntilPeriod = stats?.daysUntilNextPeriod,
-            isLate = stats?.isLate == true,
-            phase = stats?.phase,
-            previousLength = stats?.lengths?.lastOrNull(),
+            daysUntilPeriod = stats.daysUntilNextPeriod,
+            isLate = false,
+            phase = stats.phase.takeIf { periodToday || stats.ovulationDate != null },
+            previousLength = stats.lengths.lastOrNull(),
             averageLength = average,
-            periodLength = stats?.periodLength ?: settings?.periodLength ?: 0,
+            periodLength = stats.periodLength,
             progress = if (average > 0) (cycleDay.toFloat() / average).coerceIn(0f, 1f) else 0f,
-            ovulationDate = stats?.ovulationDate
+            ovulationDate = stats.ovulationDate,
+            expectedStart = stats.nextPeriodStart,
+            estimateSource = stats.cycleEstimateSource,
+            periodEstimateSource = stats.periodEstimateSource,
+            irregular = stats.irregular,
+            expectedDatePassed = stats.expectedDatePassed,
+            ongoing = stats.periods.lastOrNull()?.let { isPeriodOngoing(it, stats.periods, today) } == true
         )
         return CycleUiState(
             today = today,
@@ -415,15 +593,18 @@ class CycleViewModel(
             month = visibleMonth,
             weekOffset = visibleMonth.atDay(1).dayOfWeek.isoDayNumber - 1,
             marks = buildMarks(days, stats, visibleMonth, today),
-            history = buildHistory(days),
+            history = stats.periods.map { it.start }.distinct().sorted().zipWithNext { from, to ->
+                CycleHistoryItem(Dates.daysUntil(to, from).toInt(), from, to.minusDays(1))
+            }.asReversed(),
             chart = CycleChart(
-                lengths = stats?.lengths.orEmpty(),
+                lengths = stats.lengths,
                 average = average,
-                shortest = stats?.shortestLength ?: 0,
-                longest = stats?.longestLength ?: 0
+                shortest = stats.shortestLength,
+                longest = stats.longestLength
             ),
             sheet = openedSheet,
-            isEmpty = !hasPeriod
+            isEmpty = !hasPeriod,
+            periods = stats.periods.asReversed()
         )
     }
 
@@ -433,13 +614,18 @@ class CycleViewModel(
         visibleMonth: CycleMonth,
         today: LocalDate
     ): Map<LocalDate, CycleDayMark> {
-        val byDate = days.associateBy { Dates.toLocalDate(it.dateMillis) }
+        val byDate = days.sortedWith(compareBy<CycleDay> { it.updatedAt }.thenBy { it.id })
+            .associateBy { Dates.toLocalDate(it.dateMillis) }
+        val actualDates = actualPeriodDates(days, lastPeriods, today)
         val forecast = HashSet<LocalDate>()
         val nextStart = stats?.nextPeriodStart
-        val periodLength = (stats?.periodLength ?: lastSettings?.periodLength ?: 5).coerceIn(1, 14)
+        val periodLength = stats?.periodLength ?: 0
         if (nextStart != null) {
-            for (offset in 0 until periodLength) {
-                forecast += nextStart.plusDays(offset.toLong())
+            // Mark the expected start even when the duration is unknown; clip to visible month.
+            for (dayOfMonth in 1..visibleMonth.lengthOfMonth()) {
+                val date = visibleMonth.atDay(dayOfMonth)
+                val offset = Dates.daysUntil(date, nextStart)
+                if (offset >= 0 && offset < periodLength.coerceAtLeast(1)) forecast += date
             }
         }
         val fertile = HashSet<LocalDate>()
@@ -460,43 +646,14 @@ class CycleViewModel(
             result[date] = CycleDayMark(
                 date = date,
                 isToday = date == today,
-                period = record?.period == true,
-                forecast = forecast.contains(date) && record?.period != true,
+                isSelected = date == selectedDate,
+                period = date in actualDates,
+                forecast = forecast.contains(date) && date !in actualDates,
                 ovulation = ovulation != null && ovulation == date,
                 fertile = fertile.contains(date),
-                hasRecord = record?.hasAnyContent() == true,
+                hasRecord = date in actualDates || record?.hasAnyContent() == true,
                 symptoms = record?.symptoms.orEmpty()
             )
-        }
-        return result
-    }
-
-    private fun buildHistory(days: List<CycleDay>): List<CycleHistoryItem> {
-        val starts = cycleStarts(days)
-        if (starts.size < 2) return emptyList()
-        return starts.zipWithNext { from, to ->
-            CycleHistoryItem(
-                length = Dates.daysUntil(to, from).toInt(),
-                start = from,
-                end = to.minusDays(1)
-            )
-        }
-            .filter { it.length in 10..90 }
-            .sortedByDescending { it.start }
-            .take(6)
-    }
-
-    /** Начала циклов: день месячных, у которого предыдущий день не был днём месячных. */
-    private fun cycleStarts(days: List<CycleDay>): List<LocalDate> {
-        val periodDates = days.filter { it.period }
-            .map { Dates.toLocalDate(it.dateMillis) }
-            .distinct()
-            .sorted()
-        val result = mutableListOf<LocalDate>()
-        periodDates.forEachIndexed { index, date ->
-            if (index == 0 || Dates.daysUntil(date, periodDates[index - 1]) > 1) {
-                result += date
-            }
         }
         return result
     }
@@ -522,12 +679,18 @@ class CycleViewModel(
 private fun cycleErrorKey(message: StringResource): String = when (message) {
     R.string.cycle_error_loading -> "loading"
     R.string.cycle_error_missing -> "missing"
+    R.string.cycle_error_dates -> "dates"
+    R.string.cycle_error_future -> "future"
+    R.string.cycle_error_overlap -> "overlap"
     else -> "save"
 }
 
 private fun restoreCycleError(value: Any?): StringResource? = when (value) {
     "loading" -> R.string.cycle_error_loading
     "missing" -> R.string.cycle_error_missing
+    "dates" -> R.string.cycle_error_dates
+    "future" -> R.string.cycle_error_future
+    "overlap" -> R.string.cycle_error_overlap
     "save" -> R.string.cycle_error_save
     else -> null
 }

@@ -21,7 +21,8 @@ import org.koin.dsl.module
 /**
  * Модуль «Цикл»: трекер менструального цикла для пары.
  *
- * Данные общие ([ModuleScope.SHARED]): оба партнёра видят цикл, симптомы и прогноз.
+ * Дневные записи и прежние настройки общие ([ModuleScope.SHARED]). Новые даты
+ * менструаций и параметры оценки локальны; прежние настройки читаются без изменений.
  */
 class CycleModule : AppModule {
     override val manifest = ModuleManifest(
@@ -56,6 +57,14 @@ class CycleModule : AppModule {
             onUpdateDraft = viewModel::updateDraft,
             onSaveDraft = viewModel::saveDraft,
             onClearDay = viewModel::clearDay,
+            onAddPeriod = viewModel::openNewPeriod,
+            onEditPeriod = viewModel::editPeriod,
+            onUpdatePeriodDraft = viewModel::updatePeriodDraft,
+            onSavePeriod = viewModel::savePeriodDraft,
+            onDeletePeriod = viewModel::deletePeriodDraft,
+            onOpenSettings = viewModel::openSettings,
+            onUpdateSettings = viewModel::updateSettingsDraft,
+            onSaveSettings = viewModel::saveSettingsDraft,
             modifier = modifier
         )
     }

@@ -1,4 +1,5 @@
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     id("com.android.application")
@@ -86,6 +87,20 @@ android {
     }
     // Одна исходная локализация для общего UI и Android-уведомлений/виджетов.
     sourceSets["main"].res.srcDir("../composeApp/src/commonMain/composeResources")
+    sourceSets["androidTest"].assets.srcDir("../core/data/schemas")
+    // The migrated dashboard comes from :composeApp; keep its legacy Android copy out of compilation.
+    sourceSets["main"].java.exclude("**/ui/dashboard/DashboardScreen.kt")
+}
+
+kotlin.sourceSets.named("main") {
+    // Legacy-копия сохранена локально; Android-хост использует общий экран из :composeApp.
+    kotlin.exclude("**/ui/dashboard/DashboardScreen.kt")
+}
+
+// AGP contributes app/src/main/java directly to KotlinCompile after Kotlin
+// source-set configuration; filter the task as the final compilation boundary.
+tasks.withType<KotlinCompile>().configureEach {
+    exclude("**/ui/dashboard/DashboardScreen.kt")
 }
 
 dependencies {

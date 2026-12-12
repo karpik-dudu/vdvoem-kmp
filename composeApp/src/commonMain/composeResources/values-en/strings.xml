@@ -289,6 +289,9 @@
     <string name="widget_cycle_until_short">in %1$d d.</string>
     <string name="widget_cycle_period_now">Period is on</string>
     <string name="widget_cycle_period_today">Period expected today</string>
+    <string name="widget_cycle_expected_missing">Expected %1$s; no new entry</string>
+    <string name="widget_cycle_approximate_until">Expected in about %1$d d.</string>
+    <string name="widget_cycle_forecast_unknown">Not enough data for a forecast</string>
     <string name="widget_cycle_late">%1$d d. late</string>
     <string name="widget_cycle_empty">Log your period in the app</string>
 

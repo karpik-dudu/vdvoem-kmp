@@ -77,7 +77,7 @@ class SyncEngine(
         mutex.withLock { }
     }
 
-    /** Создание сериализовано с pull/push; локальная пара переезжает до включения новых credentials. */
+    /** Создание сериализовано с pull/push; только первичная локальная пара переносит свои строки. */
     internal suspend fun createServerPair(
         nameA: String,
         nameB: String,
@@ -122,7 +122,13 @@ class SyncEngine(
         val current = pairRepository.current()
         if (current?.id != creation.replacement.id) {
             check(current?.id == creation.sourceId) { "Локальная пара изменилась до завершения переноса" }
-            pairRepository.promoteLocalPair(creation.sourceId, creation.replacement.toDomain())
+            if (settingsStore.wasServerPair(creation.sourceId)) {
+                // После leave старые общие и локальные записи сохраняют прежний pairId.
+                // Решение восстанавливается из durable settings и при повторе журнала.
+                pairRepository.save(creation.replacement.toDomain())
+            } else {
+                pairRepository.promoteLocalPair(creation.sourceId, creation.replacement.toDomain())
+            }
         }
         settingsStore.finishPairCreation(creation)
     }

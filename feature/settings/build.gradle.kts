@@ -49,6 +49,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     sourceSets["main"].manifest.srcFile("src/androidMain/AndroidManifest.xml")
+    // Compile the shared editor while retaining legacy local files separately.
+    sourceSets["main"].java.setSrcDirs(listOf("src/androidMain/java"))
+    // The migrated ViewModel tests live in src/androidUnitTest/kotlin; keep the
+    // stale src/test/java copy (which still references the cancelled glass flag) out.
+    sourceSets["test"].java.setSrcDirs(listOf("src/androidUnitTest/java"))
     buildFeatures { compose = true }
 }
 

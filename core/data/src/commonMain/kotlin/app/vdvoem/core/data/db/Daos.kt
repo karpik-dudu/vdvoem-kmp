@@ -43,8 +43,14 @@ interface PairOwnerDao {
     @Query("UPDATE cycle_days SET pairId = :targetId WHERE pairId = :sourceId")
     suspend fun reassignCycleDays(sourceId: String, targetId: String)
 
+    @Query("UPDATE cycle_periods SET pairId = :targetId WHERE pairId = :sourceId")
+    suspend fun reassignCyclePeriods(sourceId: String, targetId: String)
+
     @Query("UPDATE cycle_settings SET pairId = :targetId WHERE pairId = :sourceId")
     suspend fun reassignCycleSettings(sourceId: String, targetId: String)
+
+    @Query("UPDATE cycle_forecast_settings SET pairId = :targetId WHERE pairId = :sourceId")
+    suspend fun reassignCycleForecastSettings(sourceId: String, targetId: String)
 
     @Query("UPDATE diary_entries SET pairId = :targetId WHERE pairId = :sourceId")
     suspend fun reassignDiaryEntries(sourceId: String, targetId: String)
@@ -64,7 +70,9 @@ interface PairOwnerDao {
         reassignLessons(sourceId, targetId)
         reassignTasks(sourceId, targetId)
         reassignCycleDays(sourceId, targetId)
+        reassignCyclePeriods(sourceId, targetId)
         reassignCycleSettings(sourceId, targetId)
+        reassignCycleForecastSettings(sourceId, targetId)
         reassignDiaryEntries(sourceId, targetId)
         reassignDiaryReminders(sourceId, targetId)
     }

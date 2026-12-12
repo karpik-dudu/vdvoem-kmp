@@ -20,11 +20,13 @@ import androidx.sqlite.execSQL
         LessonEntity::class,
         TaskEntity::class,
         CycleDayEntity::class,
+        CyclePeriodEntity::class,
         CycleSettingsEntity::class,
+        CycleForecastSettingsEntity::class,
         DiaryEntryEntity::class,
         DiaryReminderEntity::class
     ],
-    version = 13,
+    version = 14,
     exportSchema = true
 )
 @ConstructedBy(VdvoemDatabaseConstructor::class)
@@ -39,7 +41,9 @@ abstract class VdvoemDatabase : RoomDatabase() {
     abstract fun lessonDao(): LessonDao
     abstract fun taskDao(): TaskDao
     abstract fun cycleDayDao(): CycleDayDao
+    abstract fun cyclePeriodDao(): CyclePeriodDao
     abstract fun cycleSettingsDao(): CycleSettingsDao
+    abstract fun cycleForecastSettingsDao(): CycleForecastSettingsDao
     abstract fun diaryDao(): DiaryDao
     abstract fun diaryReminderDao(): DiaryReminderDao
 
@@ -305,6 +309,40 @@ abstract class VdvoemDatabase : RoomDatabase() {
                     )
                     """.trimIndent()
                 )
+            }
+        }
+
+        /** v13 → v14: локальные факты и ожидания; прежние общие таблицы не меняются. */
+        val MIGRATION_13_14 = object : Migration(13, 14) {
+            override fun migrate(db: SQLiteConnection) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `cycle_periods` (
+                        `id` TEXT NOT NULL,
+                        `pairId` TEXT NOT NULL,
+                        `startEpochDay` INTEGER NOT NULL,
+                        `endEpochDay` INTEGER,
+                        `updatedAt` INTEGER NOT NULL,
+                        `deletedAt` INTEGER,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_cycle_periods_pairId` ON `cycle_periods` (`pairId`)")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `cycle_forecast_settings` (
+                        `id` TEXT NOT NULL,
+                        `pairId` TEXT NOT NULL,
+                        `cycleLength` INTEGER NOT NULL,
+                        `periodLength` INTEGER NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        `deletedAt` INTEGER,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_cycle_forecast_settings_pairId` ON `cycle_forecast_settings` (`pairId`)")
             }
         }
     }
