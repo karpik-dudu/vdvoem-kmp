@@ -52,7 +52,9 @@ val dataModule = module {
     single { get<VdvoemDatabase>().lessonDao() }
     single { get<VdvoemDatabase>().taskDao() }
     single { get<VdvoemDatabase>().cycleDayDao() }
+    single { get<VdvoemDatabase>().cyclePeriodDao() }
     single { get<VdvoemDatabase>().cycleSettingsDao() }
+    single { get<VdvoemDatabase>().cycleForecastSettingsDao() }
     single { get<VdvoemDatabase>().diaryDao() }
     single { get<VdvoemDatabase>().diaryReminderDao() }
 
@@ -65,7 +67,7 @@ val dataModule = module {
     single<QuizScoreRepository> { RoomQuizScoreRepository(get()) }
     single<LessonRepository> { RoomLessonRepository(get()) }
     single<TaskRepository> { RoomTaskRepository(get()) }
-    single<CycleRepository> { RoomCycleRepository(get(), get()) }
+    single<CycleRepository> { RoomCycleRepository(get(), get(), get(), get()) }
     single<DiaryRepository> { RoomDiaryRepository(get()) }
     single<DiaryReminderRepository> { RoomDiaryReminderRepository(get()) }
     single<AppSettingsRepository> { DataStoreAppSettingsRepository(get()) }

@@ -1345,25 +1345,28 @@ private fun WidgetGrid(
                             }
                             HomePreferences.WIDGET_CYCLE -> {
                                 val info = cycleStats?.takeIf { it.lastPeriodStart != null }
-                                val caption = if (info == null) null else {
-                                    val until = info.daysUntilNextPeriod ?: 0L
-                                    when {
-                                        info.isLate -> stringResource(
-                                            R.string.widget_cycle_late,
-                                            (-until).toInt().coerceAtLeast(1)
-                                        )
-                                        until <= 0L -> stringResource(R.string.widget_cycle_period_now)
-                                        else -> stringResource(
-                                            R.string.widget_cycle_until_short,
-                                            until.toInt()
-                                        )
-                                    }
+                                // PERIOD в общем прогнозе подтверждается фактическими датами.
+                                val periodRecordedToday = info?.phase == CyclePhase.PERIOD
+                                val expected = info?.nextPeriodStart
+                                val until = info?.daysUntilNextPeriod
+                                val caption = when {
+                                    periodRecordedToday -> stringResource(R.string.widget_cycle_period_now)
+                                    expected != null && info?.expectedDatePassed == true -> stringResource(
+                                        R.string.widget_cycle_expected_missing,
+                                        Dates.format(expected)
+                                    )
+                                    until == 0L -> stringResource(R.string.widget_cycle_period_today)
+                                    until != null && until > 0L -> stringResource(
+                                        R.string.widget_cycle_approximate_until,
+                                        until.toInt()
+                                    )
+                                    else -> stringResource(R.string.widget_cycle_forecast_unknown)
                                 }
                                 WidgetCard(
                                     icon = Icons.Filled.Favorite,
                                     title = stringResource(R.string.widget_cycle_title),
                                     value = when {
-                                        info == null -> stringResource(R.string.widget_cycle_no_data)
+                                        info == null || info.currentDay <= 0 -> stringResource(R.string.widget_cycle_no_data)
                                         else -> stringResource(R.string.widget_cycle_day, info.currentDay)
                                     },
                                     onClick = onOpenCycle,

@@ -1,8 +1,10 @@
 package app.vdvoem.core.sync
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 
 /**
  * Фасад для UI: настройки, вход в пару, разовая синхронизация.
@@ -97,8 +99,10 @@ class SyncController(
         try {
             if (credentials.isConfigured) api.leavePair(credentials)
         } finally {
-            engine.awaitIdle()
-            settingsStore.clearCredentials()
+            withContext(NonCancellable) {
+                engine.awaitIdle()
+                settingsStore.clearCredentials()
+            }
         }
     }
 

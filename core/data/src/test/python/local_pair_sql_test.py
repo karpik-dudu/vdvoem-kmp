@@ -12,7 +12,7 @@ DAO_SOURCE = DATA / "commonMain/kotlin/app/vdvoem/core/data/db/Daos.kt"
 ENTITY_SOURCE = DATA / "commonMain/kotlin/app/vdvoem/core/data/db/Entities.kt"
 TABLES = (
     "events", "wishes", "gifts", "pokes", "quiz_scores", "lessons", "tasks",
-    "cycle_days", "cycle_settings", "diary_entries", "diary_reminders",
+    "cycle_days", "cycle_periods", "cycle_settings", "cycle_forecast_settings", "diary_entries", "diary_reminders",
 )
 
 

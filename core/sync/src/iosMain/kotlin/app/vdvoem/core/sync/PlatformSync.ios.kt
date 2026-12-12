@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.koin.mp.KoinPlatform
 import kotlinx.cinterop.MemScope
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.alloc
@@ -162,15 +163,27 @@ private fun <T> MemScope.withDictionary(
 
 actual fun createTokenVault(context: PlatformContext): TokenVault = IosTokenVault()
 
-private class IosSyncScheduling(private val engine: SyncEngine) : SyncScheduling {
+private class IosSyncScheduling(
+    private val engine: SyncEngine,
+    private val settingsStore: SyncSettingsStore
+) : SyncScheduling {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     override fun schedulePeriodic() = Unit
     override fun cancelPeriodic() = Unit
-    override fun syncNow() { scope.launch { engine.syncOnce() } }
+    override fun syncNow() = scheduleSync()
+
+    /** Автоматические запуски соблюдают выключатель; ручной SyncController.syncNow идёт в engine. */
+    private fun scheduleSync() {
+        scope.launch {
+            val settings = settingsStore.current()
+            if (!settings.enabled || !settings.isConfigured) return@launch
+            engine.syncOnce()
+        }
+    }
 }
 
 actual fun createSyncScheduling(context: PlatformContext, engine: SyncEngine): SyncScheduling =
-    IosSyncScheduling(engine)
+    IosSyncScheduling(engine, KoinPlatform.getKoin().get())
 
 private fun ByteArray.toNSData(): NSData =
     if (isEmpty()) NSData.create(bytes = null, length = 0uL)

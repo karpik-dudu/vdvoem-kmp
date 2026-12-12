@@ -1,6 +1,7 @@
 package app.vdvoem.core.domain.model
 
 import app.vdvoem.core.domain.platform.currentTimeMillis
+import kotlinx.datetime.LocalDate
 
 /** Интенсивность месячных. `NONE` — день без месячных (симптомы, вес, заметка). */
 enum class Flow { NONE, LIGHT, MEDIUM, HEAVY }
@@ -27,6 +28,20 @@ data class CycleDay(
     /** Вес в килограммах, одна десятая. */
     val weight: Float? = null,
     val note: String = "",
+    val updatedAt: Long = currentTimeMillis(),
+    val deletedAt: Long? = null
+)
+
+/**
+ * Явно отмеченные даты месячных. Обе границы включительны.
+ * `endInclusive == null` означает неизвестное окончание и подтверждает только [start].
+ * При уточнении или удалении legacy-записи сохраняется UUID её первого [CycleDay].
+ */
+data class CyclePeriod(
+    val id: String,
+    val pairId: String,
+    val start: LocalDate,
+    val endInclusive: LocalDate? = null,
     val updatedAt: Long = currentTimeMillis(),
     val deletedAt: Long? = null
 )

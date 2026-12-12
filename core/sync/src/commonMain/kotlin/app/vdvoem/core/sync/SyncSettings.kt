@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -221,6 +222,15 @@ class SyncSettingsStore internal constructor(
         }
     }
 
+    /** Положительное доказательство серверного происхождения; формат UUID его не содержит. */
+    internal suspend fun wasServerPair(pairId: String): Boolean {
+        if (pairId.isBlank()) return false
+        val prefs = dataStore.data.first()
+        return pairId == prefs[KEY_PAIR_ID] || pairId in prefs[KEY_RETIRED_PAIR_IDS].orEmpty() ||
+            // Старые leave не сохраняли retired IDs, но оставляли подтверждения версий.
+            decodeAcknowledgements(prefs[KEY_ACKNOWLEDGED].orEmpty()).keys.any { it.startsWith("$pairId/") }
+    }
+
     internal suspend fun pendingPairCreation(): PendingPairCreation? =
         dataStore.data.first()[KEY_PENDING_PAIR_CREATION]?.let {
             val pending = Json.decodeFromString(PendingPairCreation.serializer(), it)
@@ -263,6 +273,11 @@ class SyncSettingsStore internal constructor(
      */
     suspend fun clearCredentials() {
         dataStore.edit { prefs ->
+            // В одной durable-записи с очисткой credentials: после leave происхождение
+            // Room-профиля нельзя потерять даже при сбое перед очисткой secure vault.
+            prefs[KEY_PAIR_ID]?.takeIf { it.isNotBlank() }?.let { pairId ->
+                prefs[KEY_RETIRED_PAIR_IDS] = prefs[KEY_RETIRED_PAIR_IDS].orEmpty() + pairId
+            }
             prefs.remove(KEY_DEVICE_TOKEN)
             prefs.remove(KEY_PAIR_ID)
             prefs.remove(KEY_INVITE_CODE)
@@ -277,12 +292,25 @@ class SyncSettingsStore internal constructor(
 
     /** Полный сброс: выход из пары, смена сервера, «забыть устройство». */
     suspend fun clear() {
-        dataStore.edit { prefs -> prefs.clear() }
+        dataStore.edit { prefs ->
+            // Room-история остаётся на устройстве и после сброса настроек синка.
+            val acknowledgedPairIds = decodeAcknowledgements(prefs[KEY_ACKNOWLEDGED].orEmpty()).keys
+                .mapNotNull { key ->
+                    // syncAckKey: pairId/type/id; UUID сущности не является ID пары.
+                    val parts = key.split('/', limit = 3)
+                    if (parts.size == 3 && parts.all { it.isNotBlank() }) parts[0] else null
+                }
+            val retired = prefs[KEY_RETIRED_PAIR_IDS].orEmpty() +
+                listOfNotNull(prefs[KEY_PAIR_ID]?.takeIf { it.isNotBlank() }) + acknowledgedPairIds
+            prefs.clear()
+            if (retired.isNotEmpty()) prefs[KEY_RETIRED_PAIR_IDS] = retired
+        }
         tokenVault.clear()
         tokenVault.clearStaged()
     }
 
     private companion object {
+        val KEY_RETIRED_PAIR_IDS = stringSetPreferencesKey("retired_pair_ids")
         val KEY_SERVER_URL = stringPreferencesKey("server_url")
         val KEY_DEVICE_TOKEN = stringPreferencesKey("device_token")
         val KEY_PAIR_ID = stringPreferencesKey("pair_id")

@@ -18,6 +18,7 @@ import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -26,7 +27,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Independent Android SQLite v1 -> real Room migrations/validation -> persisted v13 -> reopen. */
+/** Independent Android SQLite v1 -> real Room migrations/validation -> persisted v14 -> reopen. */
 @RunWith(AndroidJUnit4::class)
 class MigrationChainTest {
     @Test
@@ -53,6 +54,7 @@ class MigrationChainTest {
                 assertEquals(2, before.rows.getValue("events").size)
                 val expectedRows = expectedMigratedRows(before.rows, zone)
                 val expectedSchema = readExpectedMigratedSchema(assetsContext)
+                val expectedIdentity = V14MigrationSchema.identity(assetsContext)
                 var migrated: PersistedState? = null
 
                 repeat(2) { opening ->
@@ -61,15 +63,15 @@ class MigrationChainTest {
                     // the production factory receives the existing user_version=1 file on first open.
                     val database = createDatabase(context)
                     try {
-                        assertRealRoomOpen(database, file)
+                        assertRealRoomOpen(database, file, expectedIdentity)
                         assertDaoValues(database, zone)
                     } finally {
                         database.close()
                     }
                     // Android SQLite reads the closed on-disk file, independently of Room's cache.
                     val persisted = readPersistedState(file)
-                    assertEquals("Persisted user_version after opening $opening", 13, persisted.version)
-                    assertEquals(V13_IDENTITY, persisted.identity)
+                    assertEquals("Persisted user_version after opening $opening", 14, persisted.version)
+                    assertEquals(expectedIdentity, persisted.identity)
                     assertEquals("All migrated columns, SQL defaults and indexes", expectedSchema, persisted.schema)
                     assertEquals("Only date-only values and new birthday columns may change", expectedRows, persisted.rows)
                     if (opening == 0) migrated = persisted
@@ -110,8 +112,8 @@ class MigrationChainTest {
         }
     }
 
-    private suspend fun assertRealRoomOpen(database: VdvoemDatabase, file: File) {
-        // build() is lazy. Acquiring this connection forces the real 1->13 migration path
+    private suspend fun assertRealRoomOpen(database: VdvoemDatabase, file: File, expectedIdentity: String) {
+        // build() is lazy. Acquiring this connection forces the real 1->14 migration path
         // and Room's generated onValidateSchema; no room_master_table exists in the v1 input.
         database.useReaderConnection { connection ->
             connection.usePrepared("PRAGMA database_list") { statement ->
@@ -127,11 +129,11 @@ class MigrationChainTest {
             }
             connection.usePrepared("PRAGMA user_version") { statement ->
                 assertTrue(statement.step())
-                assertEquals(13L, statement.getLong(0))
+                assertEquals(14L, statement.getLong(0))
             }
             connection.usePrepared("SELECT identity_hash FROM room_master_table WHERE id = 42") { statement ->
                 assertTrue(statement.step())
-                assertEquals(V13_IDENTITY, statement.getText(0))
+                assertEquals(expectedIdentity, statement.getText(0))
                 assertFalse(statement.step())
             }
         }
@@ -183,22 +185,15 @@ class MigrationChainTest {
         }
     }
 
-    private data class ColumnSchema(val type: String, val notNull: Int, val primaryKey: Int, val defaultValue: String?)
-    private data class TableSchema(val columns: Map<String, ColumnSchema>)
-    private data class IndexSchema(val table: String, val unique: Int, val partial: Int, val columns: List<String>)
-    private data class Schema(val tables: Map<String, TableSchema>, val indexes: Map<String, IndexSchema>)
     private data class PersistedState(
         val version: Int,
         val identity: String?,
-        val schema: Schema,
+        val schema: V14MigrationSchema.Schema,
         val rows: Map<String, List<Map<String, String>>>
     )
 
-    private fun readExpectedMigratedSchema(assetsContext: Context): Schema =
-        SQLiteDatabase.create(null).use { frozen ->
-            // This is solely the independent v13 schema oracle, never the migration input.
-            executeAsset(assetsContext, frozen, "legacy-v13/schema.sql")
-            val schema = readSchema(frozen)
+    private fun readExpectedMigratedSchema(assetsContext: Context): V14MigrationSchema.Schema =
+        V14MigrationSchema.expected(assetsContext).let { schema ->
             val lessons = schema.tables.getValue("lessons")
             val textbook = lessons.columns.getValue("textbook_by")
             assertNull("Frozen freshly-created v13 has no textbook_by SQL default", textbook.defaultValue)
@@ -211,7 +206,7 @@ class MigrationChainTest {
 
     private fun readPersistedState(file: File): PersistedState =
         SQLiteDatabase.openDatabase(file.absolutePath, null, SQLiteDatabase.OPEN_READONLY).use { legacy ->
-            val schema = readSchema(legacy)
+            val schema = V14MigrationSchema.read(legacy)
             val hasIdentity = legacy.rawQuery(
                 "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'room_master_table'", null
             ).use { it.moveToFirst() }
@@ -235,43 +230,6 @@ class MigrationChainTest {
             }
             PersistedState(legacy.version, identity, schema, contents)
         }
-
-    private fun readSchema(database: SQLiteDatabase): Schema {
-        val names = database.rawQuery(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' " +
-                "AND name NOT IN ('android_metadata', 'room_master_table') ORDER BY name", null
-        ).use { rows -> buildList { while (rows.moveToNext()) add(rows.getString(0)) } }
-        val indexes = mutableMapOf<String, IndexSchema>()
-        val tables = names.associateWith { table ->
-            val columns = database.rawQuery("PRAGMA table_info(`$table`)", null).use { rows ->
-                buildMap {
-                    while (rows.moveToNext()) {
-                        put(rows.getString(1), ColumnSchema(
-                            type = rows.getString(2), notNull = rows.getInt(3), primaryKey = rows.getInt(5),
-                            defaultValue = if (rows.isNull(4)) null else rows.getString(4)
-                        ))
-                    }
-                }
-            }
-            database.rawQuery("PRAGMA foreign_key_list(`$table`)", null).use { rows ->
-                assertFalse("Legacy schema has no foreign keys in $table", rows.moveToFirst())
-            }
-            database.rawQuery("PRAGMA index_list(`$table`)", null).use { rows ->
-                while (rows.moveToNext()) {
-                    if (rows.getString(rows.getColumnIndexOrThrow("origin")) != "c") continue
-                    val name = rows.getString(rows.getColumnIndexOrThrow("name"))
-                    val indexColumns = database.rawQuery("PRAGMA index_info(`$name`)", null).use { info ->
-                        buildList { while (info.moveToNext()) add(info.getString(2)) }
-                    }
-                    indexes[name] = IndexSchema(table,
-                        unique = rows.getInt(rows.getColumnIndexOrThrow("unique")),
-                        partial = rows.getInt(rows.getColumnIndexOrThrow("partial")), columns = indexColumns)
-                }
-            }
-            TableSchema(columns)
-        }
-        return Schema(tables, indexes)
-    }
 
     private class IsolatedDatabaseContext(base: Context, root: File) : ContextWrapper(base) {
         private val testRoot = root.canonicalFile
@@ -301,11 +259,133 @@ class MigrationChainTest {
 
     private companion object {
         const val DATABASE_NAME = "vdvoem.db"
-        const val V13_IDENTITY = "ab0243e28a937749eb35604244e40d4a"
         const val PAIR_ID = "00000000-0000-4000-8000-000000000001"
         val TABLES = setOf(
             "pair", "events", "wishes", "gifts", "pokes", "quiz_scores", "lessons", "tasks",
-            "cycle_days", "cycle_settings", "diary_entries", "diary_reminders"
+            "cycle_days", "cycle_settings", "diary_entries", "diary_reminders",
+            "cycle_periods", "cycle_forecast_settings"
         )
     }
+}
+
+/** Frozen v13 remains the legacy oracle; generated v14 supplies only the added tables and identity. */
+internal object V14MigrationSchema {
+    val newTables = setOf("cycle_periods", "cycle_forecast_settings")
+
+    data class ColumnSchema(val type: String, val notNull: Int, val primaryKey: Int, val defaultValue: String?)
+    data class TableSchema(val columns: Map<String, ColumnSchema>)
+    data class IndexSchema(val table: String, val unique: Int, val partial: Int, val columns: List<String>)
+    data class Schema(val tables: Map<String, TableSchema>, val indexes: Map<String, IndexSchema>)
+
+    private fun generated(context: Context): JSONObject = context.assets
+        .open("app.vdvoem.core.data.db.VdvoemDatabase/14.json").bufferedReader(Charsets.UTF_8).use {
+            JSONObject(it.readText()).getJSONObject("database").also { schema ->
+                assertEquals("Generated schema must describe v14", 14, schema.getInt("version"))
+            }
+        }
+
+    fun identity(context: Context): String = generated(context).getString("identityHash").also {
+        assertTrue("Generated v14 identity must be present", it.isNotBlank())
+    }
+
+    fun expected(context: Context): Schema = SQLiteDatabase.create(null).use { oracle ->
+        // Input fixtures are never generated from current production code.
+        context.assets.open("legacy-v13/schema.sql").bufferedReader(Charsets.UTF_8).use { reader ->
+            reader.forEachLine { line ->
+                val sql = line.trim()
+                if (sql.isNotEmpty() && !sql.startsWith("--")) {
+                    check(sql.endsWith(';')) { "Incomplete frozen v13 oracle statement" }
+                    oracle.execSQL(sql.dropLast(1))
+                }
+            }
+        }
+        val legacyTables = read(oracle).tables.keys
+        val entities = generated(context).getJSONArray("entities")
+        val generatedTables = (0 until entities.length()).map { entities.getJSONObject(it).getString("tableName") }.toSet()
+        assertEquals("v14 may only add the two local cycle tables", legacyTables + newTables, generatedTables)
+        for (index in 0 until entities.length()) {
+            val entity = entities.getJSONObject(index)
+            val table = entity.getString("tableName")
+            if (table !in newTables) continue
+            oracle.execSQL(entity.getString("createSql").replace("\${TABLE_NAME}", table))
+            val indices = entity.optJSONArray("indices")
+            if (indices != null) for (position in 0 until indices.length()) {
+                oracle.execSQL(indices.getJSONObject(position).getString("createSql").replace("\${TABLE_NAME}", table))
+            }
+        }
+        read(oracle)
+    }
+
+    fun read(database: SQLiteDatabase): Schema {
+        val names = database.rawQuery(TABLE_NAMES_SQL, null).use { rows ->
+            buildList { while (rows.moveToNext()) add(rows.getString(0)) }
+        }
+        val indexes = mutableMapOf<String, IndexSchema>()
+        val tables = names.associateWith { table ->
+            val columns = database.rawQuery("PRAGMA table_info(`$table`)", null).use { rows ->
+                buildMap {
+                    while (rows.moveToNext()) put(rows.getString(1), ColumnSchema(
+                        type = rows.getString(2), notNull = rows.getInt(3), primaryKey = rows.getInt(5),
+                        defaultValue = if (rows.isNull(4)) null else rows.getString(4)
+                    ))
+                }
+            }
+            database.rawQuery("PRAGMA foreign_key_list(`$table`)", null).use { rows ->
+                assertFalse("Schema must not gain foreign keys in $table", rows.moveToFirst())
+            }
+            database.rawQuery("PRAGMA index_list(`$table`)", null).use { rows ->
+                while (rows.moveToNext()) {
+                    if (rows.getString(rows.getColumnIndexOrThrow("origin")) != "c") continue
+                    val name = rows.getString(rows.getColumnIndexOrThrow("name"))
+                    val columns = database.rawQuery("PRAGMA index_info(`$name`)", null).use { info ->
+                        buildList { while (info.moveToNext()) add(info.getString(2)) }
+                    }
+                    indexes[name] = IndexSchema(table,
+                        unique = rows.getInt(rows.getColumnIndexOrThrow("unique")),
+                        partial = rows.getInt(rows.getColumnIndexOrThrow("partial")), columns = columns)
+                }
+            }
+            TableSchema(columns)
+        }
+        return Schema(tables, indexes)
+    }
+
+    suspend fun read(database: VdvoemDatabase): Schema = database.useReaderConnection { connection ->
+        val names = connection.usePrepared(TABLE_NAMES_SQL) { rows ->
+            buildList { while (rows.step()) add(rows.getText(0)) }
+        }
+        val indexes = mutableMapOf<String, IndexSchema>()
+        val tables = names.associateWith { table ->
+            val columns = connection.usePrepared("PRAGMA table_info(`$table`)") { rows ->
+                buildMap {
+                    while (rows.step()) put(rows.getText(1), ColumnSchema(
+                        type = rows.getText(2), notNull = rows.getLong(3).toInt(), primaryKey = rows.getLong(5).toInt(),
+                        defaultValue = if (rows.isNull(4)) null else rows.getText(4)
+                    ))
+                }
+            }
+            connection.usePrepared("PRAGMA foreign_key_list(`$table`)") { rows ->
+                assertFalse("Schema must not gain foreign keys in $table", rows.step())
+            }
+            val entries = connection.usePrepared("PRAGMA index_list(`$table`)") { rows ->
+                buildList {
+                    while (rows.step()) if (rows.getText(3) == "c") {
+                        add(Triple(rows.getText(1), rows.getLong(2).toInt(), rows.getLong(4).toInt()))
+                    }
+                }
+            }
+            entries.forEach { (name, unique, partial) ->
+                val indexColumns = connection.usePrepared("PRAGMA index_info(`$name`)") { info ->
+                    buildList { while (info.step()) add(info.getText(2)) }
+                }
+                indexes[name] = IndexSchema(table, unique, partial, indexColumns)
+            }
+            TableSchema(columns)
+        }
+        Schema(tables, indexes)
+    }
+
+    private const val TABLE_NAMES_SQL =
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' " +
+            "AND name NOT IN ('android_metadata', 'room_master_table') ORDER BY name"
 }

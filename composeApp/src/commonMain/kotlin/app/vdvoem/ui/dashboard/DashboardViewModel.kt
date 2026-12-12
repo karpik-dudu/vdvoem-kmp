@@ -166,10 +166,11 @@ class DashboardViewModel(
     /** Прогноз цикла отдельным потоком: он не должен пересчитывать всю «Главную». */
     private val cycleFlow = combine(
         cycleRepository.observeDays(),
-        cycleRepository.observeSettings()
-    ) { days, settings ->
-        // Без настроек считаем по умолчанию (28/5) — так же, как экран «Цикл».
-        buildForecast(days, settings, Dates.today())
+        cycleRepository.observeForecastSettings(),
+        cycleRepository.observePeriods(),
+        todayFlow
+    ) { days, settings, periods, today ->
+        buildForecast(days, settings, today, periods = periods)
     }
 
     val state = combine(
